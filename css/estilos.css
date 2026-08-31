@@ -1,0 +1,86 @@
+body {
+background-color: #0a0503;
+background-image:
+linear-gradient(rgba(10, 5, 3, 0.65), rgba(15, 8, 5, 0.8)),
+url('https://i.imgur.com/UAOAQvN.png');
+background-size: cover;
+background-attachment: fixed;
+background-position: center center;
+background-repeat: no-repeat;
+margin: 0;
+overflow-x: hidden;
+}
+
+.letra-titulo { font-family: 'Cinzel Decorative', serif; }
+.letra-texto { font-family: 'Playfair Display', serif; }
+
+/* ORO HIPERREALISTA CON BISEL Y RELIEVE */
+.dorado-virreinal {
+background: linear-gradient(
+to bottom,
+#fffdf2 0%,
+
+#f7d774 15%,
+
+#c89637 35%,
+
+#3b2108 48%,
+
+#5e3b12 50%,
+
+#fde89c 53%,
+
+#c89637 75%,
+
+#1c0c01 100%
+
+);
+-webkit-background-clip: text;
+background-clip: text;
+color: transparent;
+filter:
+drop-shadow(0px -1px 0px rgba(255, 255, 255, 0.5))
+drop-shadow(0px 5px 3px rgba(0, 0, 0, 0.85))
+
+drop-shadow(0px 15px 25px rgba(0, 0, 0, 0.95));
+
+}
+
+.fondo-pergamino {
+background-color: #f0e6d2;
+background-image: url('https://www.transparenttextures.com/patterns/cream-paper.png');
+border: 8px solid #3e1f0b;
+border-radius: 8px;
+box-shadow: inset 0 0 50px rgba(92, 46, 14, 0.6), 0 25px 50px rgba(0,0,0,0.9);
+position: relative;
+}
+
+.fondo-pergamino::after {
+content: '';
+position: absolute;
+top: 6px; left: 6px; right: 6px; bottom: 6px;
+border: 2px solid #c89637;
+opacity: 0.7;
+pointer-events: none;
+}
+
+.seccion-oculta { display: none; }
+
+.aparecer { animation: fadeIn 0.8s ease-out forwards; }
+@keyframes fadeIn {
+from { opacity: 0; transform: translateY(15px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+.boton-nav-activo {
+color: #ffe066 !important;
+border-bottom: 2px solid #ffe066;
+transform: scale(1.05);
+}
+
+@keyframes flotar {
+0% { transform: translateY(0px); }
+50% { transform: translateY(-10px); }
+100% { transform: translateY(0px); }
+}
+.personaje-flotante { animation: flotar 4s ease-in-out infinite; }
