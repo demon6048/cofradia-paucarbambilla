@@ -68,22 +68,37 @@
             <!-- PERGAMINO CENTRAL -->
             <div class="fondo-pergamino w-full p-8 md:p-14 text-[#2d160a]">
                 
-                <!-- SECCIÓN: INICIO -->
-                <div id="inicio" class="seccion-contenido aparecer text-center flex flex-col items-center">
-                    <span class="text-4xl mb-4 text-[#8b4513]">☩</span>
-                    <h2 class="letra-titulo text-3xl md:text-4xl text-[#3e1f0b] mb-6 font-black">Bienvenidos a nuestra devoción</h2>
-                    <p class="letra-texto text-xl md:text-2xl leading-relaxed text-justify mb-10 font-semibold text-[#4a2511]">
-                        Somos la Cofradía Niño Jesús de Paucarbambilla, herederos de la tradición más hermosa y extensa del mundo. A través del baile, la campanilla y nuestro pesado cotón, rendimos homenaje al redentor del mundo.
-                    </p>
-                    <div class="bg-[#2d160a] text-[#f0e6d2] p-8 rounded-lg border-4 border-[#1a0f0a] shadow-[inset_0_0_20px_rgba(0,0,0,0.8)] w-full max-w-md hover:scale-105 transition-transform">
-                        <h3 class="letra-titulo text-2xl mb-4 text-[#ffe066]">Próxima Festividad</h3>
-                        <p class="letra-texto text-3xl font-bold mb-2">18 de Enero 2027</p>
-                        <div class="h-px w-full bg-[#c89637]/30 my-4"></div>
-                        <p class="letra-texto text-lg italic">Complejo Deportivo de Paucarbambilla</p>
+                <!-- SECCIÓN: INICIO (Rediseñada como Hoja Vieja) -->
+                <div id="inicio" class="seccion-contenido aparecer flex flex-col items-center">
+                    
+                    <div class="text-center mb-8 relative z-10 w-full">
+                        <span class="text-5xl mb-3 block text-[#8b4513] drop-shadow-sm">☩</span>
+                        <h2 class="letra-titulo text-3xl md:text-5xl text-[#3e1f0b] mb-6 font-black leading-tight drop-shadow-sm">¡Bienvenidos a<br>Niño Jesús de Paucarbambilla!</h2>
+                        <div class="h-1 w-32 bg-gradient-to-r from-transparent via-[#8b4513] to-transparent mx-auto rounded"></div>
+                    </div>
+
+                    <!-- TEXTO CON MÁRGENES ANCHOS Y ESTILO LIBRO ANTIGUO -->
+                    <div class="letra-texto text-lg md:text-[1.35rem] leading-loose text-justify font-medium text-[#2d160a] space-y-7 relative z-10 max-w-3xl mx-auto px-4 md:px-10">
+                        
+                        <p><span class="text-7xl float-left mr-5 letra-titulo text-[#8b4513] leading-[0.8] pt-2 drop-shadow-md">N</span>os alegra recibirlos en nuestro espacio oficial, creado para compartir y mantener viva nuestra historia, nuestras costumbres y el cariño que nos une alrededor de la tradicional Danza de los Negritos de Huánuco.</p>
+                        
+                        <p>Aquí podrán conocer más sobre nuestros orígenes, descubrir cómo nació Niño Jesús de Paucarbambilla y encontrar información sobre las personas que hacen posible esta celebración: organizadores, mayordomos, caporales, bailantes y demás integrantes que forman parte de nuestra familia.</p>
+                        
+                        <p>También podrán conocer nuestras actividades, presentaciones, fotografías, novedades y todos los detalles de nuestra próxima celebración los días <strong>13 (la víspera), 14, 15 y 16 de enero</strong>.</p>
+                        
+                        <p>Además, hemos preparado un espacio especial donde podrán encontrar nuestros productos y artículos representativos, como polos, gorras y merchandising oficial de Niño Jesús de Paucarbambilla, pensados para quienes desean llevar consigo un recuerdo y sentirse aún más cerca de nuestra tradición.</p>
+                        
+                        <p>Esta página nace para acercarnos a nuestra gente, a nuestros amigos y a todos aquellos que quieran conocer un poco más de lo que somos.</p>
+                        
+                        <div class="text-center mt-12 pt-10 border-t-2 border-[#8b4513]/20 relative">
+                            <span class="absolute -top-5 left-1/2 -translate-x-1/2 text-3xl text-[#8b4513]">✦</span>
+                            <p class="letra-titulo font-bold text-2xl md:text-3xl text-[#8b4513] mb-4 leading-relaxed">Sean todos bienvenidos a<br>Niño Jesús de Paucarbambilla.</p>
+                            <p class="italic text-xl text-[#5c2e0e]">Tradición, unión, devoción y cultura que seguimos compartiendo generación tras generación.</p>
+                        </div>
                     </div>
                 </div>
 
-                <!-- SECCIÓN: HISTORIA (Rediseñada para verse chévere) -->
+                <!-- SECCIÓN: HISTORIA -->
                 <div id="historia" class="seccion-contenido seccion-oculta aparecer">
                     <div class="text-center mb-8">
                         <h2 class="letra-titulo text-4xl text-[#3e1f0b] mb-4">Nuestros Orígenes</h2>
@@ -167,14 +182,44 @@
         <p class="letra-titulo text-[#ffe066] text-base md:text-lg tracking-widest">© 2026 Cofradía Niño Jesús de Paucarbambilla.</p>
     </footer>
 
+    <!-- NUEVO SCRIPT DE NAVEGACIÓN CORREGIDO -->
     <script>
         function cambiarSeccion(idSeccion, elementoBoton) {
-            document.querySelectorAll('.seccion-contenido').forEach(s => s.classList.add('seccion-oculta'));
-            document.getElementById(idSeccion).classList.remove('seccion-oculta');
+            // 1. Ocultar absolutamente TODAS las secciones forzando display:none
+            document.querySelectorAll('.seccion-contenido').forEach(s => {
+                s.style.display = 'none';
+                s.classList.remove('aparecer'); // Reiniciamos la animación
+            });
+            
+            // 2. Mostrar SOLAMENTE la sección a la que le dimos clic
+            let seccionActiva = document.getElementById(idSeccion);
+            if (idSeccion === 'inicio') {
+                seccionActiva.style.display = 'flex'; // Inicio requiere flex para centrar
+            } else {
+                seccionActiva.style.display = 'block'; // Las demás usan block
+            }
+            
+            // 3. Volver a aplicar la animación de entrada
+            setTimeout(() => {
+                seccionActiva.classList.add('aparecer');
+            }, 10);
+            
+            // 4. Cambiar el color del botón (apagar todos y encender el presionado)
             document.querySelectorAll('.btn-nav').forEach(b => b.classList.remove('boton-nav-activo', 'text-[#ffe066]'));
             elementoBoton.classList.add('boton-nav-activo');
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.seccion-contenido').forEach(s => {
+                if (s.id !== 'inicio') {
+                    s.style.display = 'none';
+                } else {
+                    s.style.display = 'flex';
+                }
+            });
+        });
     </script>
+    
     <!-- ARCHIVO JS SEPARADO -->
     <script src="./js/fuegos.js"></script>
 </body>
