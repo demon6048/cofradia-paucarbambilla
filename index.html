@@ -11,8 +11,88 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- ARCHIVO CSS SEPARADO -->
-    <link rel="stylesheet" href="./css/estilos.css">
+    <!-- ESTILOS CSS INTEGRADOS -->
+    <style>
+        body {
+            background-color: #0a0503;
+            background-image:
+            linear-gradient(rgba(10, 5, 3, 0.65), rgba(15, 8, 5, 0.8)),
+            url('https://i.imgur.com/UAOAQvN.png');
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center center;
+            background-repeat: no-repeat;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .letra-titulo { font-family: 'Cinzel Decorative', serif; }
+        .letra-texto { font-family: 'Playfair Display', serif; }
+
+        /* ORO HIPERREALISTA CON BISEL Y RELIEVE */
+        .dorado-virreinal {
+            background: linear-gradient(
+                to bottom,
+                #fffdf2 0%,
+                #f7d774 15%,
+                #c89637 35%,
+                #3b2108 48%,
+                #5e3b12 50%,
+                #fde89c 53%,
+                #c89637 75%,
+                #1c0c01 100%
+            );
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter:
+                drop-shadow(0px -1px 0px rgba(255, 255, 255, 0.5))
+                drop-shadow(0px 5px 3px rgba(0, 0, 0, 0.85))
+                drop-shadow(0px 15px 25px rgba(0, 0, 0, 0.95));
+        }
+
+        .fondo-pergamino {
+            background-color: #f0e6d2;
+            background-image: url('https://www.transparenttextures.com/patterns/cream-paper.png');
+            border: 8px solid #3e1f0b;
+            border-radius: 8px;
+            box-shadow: inset 0 0 50px rgba(92, 46, 14, 0.6), 0 25px 50px rgba(0,0,0,0.9);
+            position: relative;
+        }
+
+        .fondo-pergamino::after {
+            content: '';
+            position: absolute;
+            top: 6px; left: 6px; right: 6px; bottom: 6px;
+            border: 2px solid #c89637;
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        /* Añadido !important para asegurar que sobreescriba otras clases de Tailwind */
+        .seccion-oculta { display: none !important; }
+
+        .aparecer { animation: fadeIn 0.8s ease-out forwards; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .boton-nav-activo {
+            color: #ffe066 !important;
+            border-bottom: 2px solid #ffe066;
+            transform: scale(1.05);
+        }
+
+        @keyframes flotar {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .personaje-flotante { animation: flotar 4s ease-in-out infinite; }
+    </style>
 </head>
 <body class="text-gray-200 flex flex-col min-h-screen relative">
 
@@ -29,22 +109,11 @@
         <button onclick="cambiarSeccion('catalogo', this)" class="btn-nav letra-titulo tracking-widest text-sm md:text-lg uppercase transition-all duration-300 text-gray-400 hover:text-white">Catálogo</button>
     </nav>
 
-    <!-- PERSONAJE IZQUIERDO: CAPORAL / NEGRITO (Más pequeño y pegado a la esquina inferior) -->
-    <div class="hidden lg:flex fixed bottom-0 left-0 w-[20%] max-w-[320px] z-40 pointer-events-none items-end justify-start">
-        <img src="https://i.imgur.com/PVAwPZ4.png" alt="Caporal" class="w-full object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.95)] hover:scale-105 transition-transform duration-500 pointer-events-auto origin-bottom" style="max-height: 65vh;">
-    </div>
-
-    <!-- PERSONAJE DERECHO: COROCHANO (Más pequeño y pegado a la esquina inferior) -->
-    <div class="hidden lg:flex fixed bottom-0 right-0 w-[20%] max-w-[320px] z-40 pointer-events-none items-end justify-end">
-        <img src="https://i.imgur.com/p1C9CZ3.png" alt="Corochano" class="w-full object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.95)] hover:scale-105 transition-transform duration-500 pointer-events-auto origin-bottom" style="max-height: 65vh;">
-    </div>
-
-    <!-- MAIN: Contenedor central -->
-    <main class="w-full max-w-[1600px] mx-auto px-2 md:px-8 xl:px-12 py-12 flex justify-center relative z-10 flex-grow items-start">
+    <!-- MAIN: Centrado y sin columnas laterales -->
+    <main class="w-full max-w-[1200px] mx-auto px-2 md:px-8 xl:px-12 py-12 flex justify-center relative z-10 flex-grow items-start">
         
-        <!-- CONTENEDOR CENTRAL (Ahora mucho más ancho: lg:w-[65%] xl:w-[70%]) -->
-        <div class="w-full lg:w-[65%] xl:w-[70%] flex flex-col items-center min-h-[700px] px-2 md:px-0 relative z-20">
-            
+        <!-- CONTENEDOR CENTRAL (Pergamino y Títulos) -->
+        <div class="w-full lg:w-[85%] xl:w-[80%] flex flex-col items-center min-h-[700px] px-2 md:px-0">
             <div class="text-center mb-10 aparecer flex flex-col items-center w-full">
                 
                 <!-- LOGO PRINCIPAL -->
@@ -71,28 +140,21 @@
             </div>
 
             <!-- PERGAMINO CENTRAL -->
-            <div class="fondo-pergamino w-full p-8 md:p-14 text-[#2d160a] shadow-[0_25px_50px_rgba(0,0,0,0.95)]">
+            <div class="fondo-pergamino w-full p-8 md:p-14 text-[#2d160a]">
                 
-                <!-- SECCIÓN: INICIO (Con márgenes amplios) -->
+                <!-- SECCIÓN: INICIO -->
                 <div id="inicio" class="seccion-contenido aparecer flex flex-col items-center">
-                    
                     <div class="text-center mb-8 relative z-10 w-full">
                         <span class="text-5xl mb-3 block text-[#8b4513] drop-shadow-sm">☩</span>
                         <h2 class="letra-titulo text-3xl md:text-5xl text-[#3e1f0b] mb-6 font-black leading-tight drop-shadow-sm">¡Bienvenidos a<br>Niño Jesús de Paucarbambilla!</h2>
                         <div class="h-1 w-32 bg-gradient-to-r from-transparent via-[#8b4513] to-transparent mx-auto rounded"></div>
                     </div>
 
-                    <!-- TEXTO CON MÁRGENES EXPANDIDOS (max-w-4xl) -->
-                    <div class="letra-texto text-lg md:text-[1.35rem] leading-loose text-justify font-medium text-[#2d160a] space-y-7 relative z-10 max-w-4xl mx-auto px-4 md:px-12">
-                        
+                    <div class="letra-texto text-lg md:text-[1.35rem] leading-loose text-justify font-medium text-[#2d160a] space-y-7 relative z-10 max-w-3xl mx-auto px-4 md:px-10">
                         <p><span class="text-7xl float-left mr-5 letra-titulo text-[#8b4513] leading-[0.8] pt-2 drop-shadow-md">N</span>os alegra recibirlos en nuestro espacio oficial, creado para compartir y mantener viva nuestra historia, nuestras costumbres y el cariño que nos une alrededor de la tradicional Danza de los Negritos de Huánuco.</p>
-                        
                         <p>Aquí podrán conocer más sobre nuestros orígenes, descubrir cómo nació Niño Jesús de Paucarbambilla y encontrar información sobre las personas que hacen posible esta celebración: organizadores, mayordomos, caporales, bailantes y demás integrantes que forman parte de nuestra familia.</p>
-                        
                         <p>También podrán conocer nuestras actividades, presentaciones, fotografías, novedades y todos los detalles de nuestra próxima celebración los días <strong>13 (la víspera), 14, 15 y 16 de enero</strong>.</p>
-                        
                         <p>Además, hemos preparado un espacio especial donde podrán encontrar nuestros productos y artículos representativos, como polos, gorras y merchandising oficial de Niño Jesús de Paucarbambilla, pensados para quienes desean llevar consigo un recuerdo y sentirse aún más cerca de nuestra tradición.</p>
-                        
                         <p>Esta página nace para acercarnos a nuestra gente, a nuestros amigos y a todos aquellos que quieran conocer un poco más de lo que somos.</p>
                         
                         <div class="text-center mt-12 pt-10 border-t-2 border-[#8b4513]/20 relative">
@@ -109,7 +171,6 @@
                         <h2 class="letra-titulo text-4xl text-[#3e1f0b] mb-4">Nuestros Orígenes</h2>
                         <div class="h-1 w-24 bg-[#8b4513] mx-auto rounded"></div>
                     </div>
-                    
                     <div class="bg-white/40 p-6 md:p-8 rounded-xl border-l-[8px] border-[#8b4513] shadow-lg mb-8 relative">
                         <span class="absolute -top-4 -left-3 text-7xl text-[#8b4513] opacity-20 letra-titulo">“</span>
                         <p class="letra-texto text-xl leading-relaxed text-justify font-semibold text-[#4a2511]">
@@ -117,7 +178,6 @@
                             odo comenzó hace décadas en el corazón de Paucarbambilla. Un grupo de devotos vecinos decidió organizarse para rendir homenaje al Niño Jesús a través de la ancestral Danza de los Negritos, marcando el inicio de una tradición inquebrantable.
                         </p>
                     </div>
-                    
                     <p class="letra-texto text-xl leading-relaxed text-justify font-semibold text-[#4a2511] px-2 md:px-4">
                         Hoy mantenemos viva la fe de nuestros fundadores. Bailamos con devoción, haciendo sonar nuestras campanillas para anunciar la llegada del Niño y llenando las calles de color y fervor huanuqueño.
                     </p>
@@ -174,45 +234,148 @@
 
     </main>
     
-    <footer class="w-full bg-[#0a0503] border-t-2 border-[#c89637] py-8 text-center z-50 relative mt-auto shadow-[0_-10px_20px_rgba(0,0,0,0.8)]">
-        <p class="letra-titulo text-[#ffe066] text-base md:text-lg tracking-widest">© 2026 Cofradía Niño Jesús de Paucarbambilla.</p>
+    <!-- PERSONAJES FIJOS EN LAS ESQUINAS INFERIORES -->
+    <img src="https://i.imgur.com/PVAwPZ4.png" alt="Caporal" class="fixed bottom-0 left-2 md:left-8 lg:left-12 w-24 md:w-32 lg:w-40 object-contain drop-shadow-[0_10px_15px_rgba(0,0,0,0.8)] hover:scale-105 transition-transform duration-500 origin-bottom z-40 pointer-events-auto">
+
+    <img src="https://i.imgur.com/p1C9CZ3.png" alt="Corochano" class="fixed bottom-0 right-2 md:right-8 lg:right-12 w-24 md:w-32 lg:w-40 object-contain drop-shadow-[0_10px_15px_rgba(0,0,0,0.8)] hover:scale-105 transition-transform duration-500 origin-bottom z-40 pointer-events-auto">
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="w-full bg-[#0a0503] border-t-2 border-[#c89637] py-8 text-center z-50 mt-auto shadow-[0_-10px_20px_rgba(0,0,0,0.8)] relative">
+        <p class="letra-titulo text-[#ffe066] text-base md:text-lg tracking-widest relative z-20">© 2026 Cofradía Niño Jesús de Paucarbambilla.</p>
     </footer>
 
-    <!-- SCRIPT DE NAVEGACIÓN -->
+    <!-- SCRIPTS INTEGRADOS -->
     <script>
+        // --- SCRIPT DE NAVEGACIÓN ---
         function cambiarSeccion(idSeccion, elementoBoton) {
-            document.querySelectorAll('.seccion-contenido').forEach(s => {
-                s.style.display = 'none';
-                s.classList.remove('aparecer');
-            });
-            
-            let seccionActiva = document.getElementById(idSeccion);
-            if (idSeccion === 'inicio') {
-                seccionActiva.style.display = 'flex';
-            } else {
-                seccionActiva.style.display = 'block';
-            }
-            
-            setTimeout(() => {
-                seccionActiva.classList.add('aparecer');
-            }, 10);
-            
+            document.querySelectorAll('.seccion-contenido').forEach(s => s.classList.add('seccion-oculta'));
+            document.getElementById(idSeccion).classList.remove('seccion-oculta');
             document.querySelectorAll('.btn-nav').forEach(b => b.classList.remove('boton-nav-activo', 'text-[#ffe066]'));
             elementoBoton.classList.add('boton-nav-activo');
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            document.querySelectorAll('.seccion-contenido').forEach(s => {
-                if (s.id !== 'inicio') {
-                    s.style.display = 'none';
-                } else {
-                    s.style.display = 'flex';
+        // --- SCRIPT DE FUEGOS ARTIFICIALES ---
+        window.onload = function () {
+            const canvas = document.getElementById('fuegos-artificiales');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            resizeCanvas();
+
+            let particles = [];
+            let fireworks = [];
+            const colors = ['255, 215, 0', '255, 140, 0', '255, 255, 255', '218, 165, 32', '255, 69, 0'];
+
+            class Firework {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = canvas.height;
+                    this.targetY = canvas.height * (Math.random() * 0.4 + 0.1); 
+                    /* Disminución de la velocidad de subida */
+                    this.speed = Math.random() * 3 + 4; 
+                    this.angle = Math.atan2(this.targetY - this.y, (this.x + (Math.random() * 150 - 75)) - this.x);
+                    this.vx = Math.cos(this.angle) * this.speed;
+                    this.vy = Math.sin(this.angle) * this.speed;
+                    this.color = colors[Math.floor(Math.random() * colors.length)];
+                    this.trail = [];
                 }
-            });
-        });
+                update() {
+                    this.trail.push({x: this.x, y: this.y});
+                    if(this.trail.length > 5) this.trail.shift();
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    if (this.vy >= 0 || this.y <= this.targetY) {
+                        createParticles(this.x, this.y, this.color);
+                        return false; 
+                    }
+                    return true; 
+                }
+                draw() {
+                    ctx.beginPath();
+                    if(this.trail.length > 0) {
+                        ctx.moveTo(this.trail[0].x, this.trail[0].y);
+                        ctx.lineTo(this.x, this.y);
+                    }
+                    ctx.strokeStyle = `rgba(${this.color}, 1)`;
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                }
+            }
+
+            class Particle {
+                constructor(x, y, color) {
+                    this.x = x;
+                    this.y = y;
+                    this.color = color;
+                    const angle = Math.random() * Math.PI * 2;
+                    /* Disminución de la velocidad de expansión de la explosión */
+                    const speed = Math.random() * 12 + 2; 
+                    this.vx = Math.cos(angle) * speed;
+                    this.vy = Math.sin(angle) * speed;
+                    this.friction = 0.93; 
+                    this.gravity = 0.07;  
+                    this.alpha = 1;
+                    this.decay = Math.random() * 0.012 + 0.008;
+                    this.trail = [];
+                }
+                update() {
+                    this.trail.push({x: this.x, y: this.y});
+                    if(this.trail.length > 8) this.trail.shift();
+                    this.vx *= this.friction;
+                    this.vy *= this.friction;
+                    this.vy += this.gravity;
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    this.alpha -= this.decay;
+                    return this.alpha > 0;
+                }
+                draw() {
+                    ctx.beginPath();
+                    if (this.trail.length > 0) {
+                        ctx.moveTo(this.trail[0].x, this.trail[0].y);
+                        ctx.lineTo(this.x, this.y);
+                    }
+                    ctx.strokeStyle = `rgba(${this.color}, ${this.alpha})`;
+                    ctx.lineWidth = Math.random() * 2 + 0.8;
+                    ctx.stroke();
+                }
+            }
+
+            function createParticles(x, y, color) {
+                let particleCount = Math.floor(Math.random() * 100 + 120); 
+                for (let i = 0; i < particleCount; i++) {
+                    particles.push(new Particle(x, y, color));
+                }
+            }
+
+            function animate() {
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.globalCompositeOperation = 'lighter';
+                
+                /* Disminución de la frecuencia con la que aparecen (De 0.05 a 0.015) */
+                if (Math.random() < 0.015) {
+                    fireworks.push(new Firework());
+                }
+
+                fireworks = fireworks.filter(fw => fw.update());
+                fireworks.forEach(fw => fw.draw());
+
+                particles = particles.filter(p => p.update());
+                particles.forEach(p => p.draw());
+
+                requestAnimationFrame(animate);
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+            animate();
+        };
     </script>
-    
-    <!-- ARCHIVO JS SEPARADO -->
-    <script src="./js/fuegos.js"></script>
 </body>
 </html>
