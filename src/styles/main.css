@@ -742,3 +742,59 @@ body {
     content: none !important;
 }
 /* === PARCHE MARCOS PNG END === */
+
+/* === PARCHE PROGRAMA 2027 START === */
+/* Barra compacta y vistosa «Invitación Especial 2027» */
+.inv-hero-wrapper {
+    margin-bottom: calc(var(--marco-png-outset, 22px) + 18px);
+}
+.inv-especial-bar {
+    position: relative;
+}
+.inv-brillo-sweep {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgba(253, 224, 71, 0.16) 50%, transparent 70%);
+    background-size: 220% 100%;
+    animation: invSweep 5.5s ease-in-out infinite;
+}
+@keyframes invSweep {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+.inv-btn-dorado {
+    background: linear-gradient(135deg, #fef08a 0%, #eab308 50%, #ca8a04 100%);
+    border: 1px solid #fffbeb;
+}
+@keyframes bounceSutil {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+}
+.animate-bounce-sutil {
+    animation: bounceSutil 2.6s ease-in-out infinite;
+}
+
+/* Sub-pestañas del Programa 2027 */
+.prog-tab-btn {
+    padding: 0.5rem 0.95rem;
+    border-radius: 9999px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    border: 1.5px solid rgba(184, 134, 31, 0.55);
+    background: rgba(255, 255, 255, 0.75);
+    color: #06381c;
+    transition: all 0.25s ease;
+    cursor: pointer;
+}
+.prog-tab-btn:hover {
+    background: rgba(6, 56, 28, 0.12);
+    border-color: #06381c;
+}
+.prog-tab-btn.prog-tab-activo {
+    background: #06381c;
+    color: #fde68a;
+    border-color: #d4a238;
+    box-shadow: 0 4px 14px rgba(6, 56, 28, 0.35);
+}
+/* === PARCHE PROGRAMA 2027 END === */

@@ -113,3 +113,5 @@ iniciarContador();
 iniciarMapaLive();
 iniciarBaseDeDatos();
 iniciarGestorMarcos();
+import { iniciarPrograma2027 } from './modules/programa2027.js';
+iniciarPrograma2027();
