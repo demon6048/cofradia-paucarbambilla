@@ -1,0 +1,744 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --bg-image: url('https://i.imgur.com/UAOAQvN.png');
+    --bg-overlay-top: rgba(2, 26, 13, 0.78);
+    --bg-overlay-bottom: rgba(3, 38, 19, 0.90);
+    --marco-pergamino-img: none;
+    --marco-pergamino-width: 28px;
+    --marco-tarjeta-img: none;
+}
+
+body {
+    background-color: #02160b;
+    background-image:
+        radial-gradient(circle at 50% 15%, rgba(16, 145, 76, 0.24), transparent 55%),
+        linear-gradient(180deg, var(--bg-overlay-top), var(--bg-overlay-bottom)),
+        var(--bg-image);
+    background-size: cover;
+    background-attachment: fixed;
+    background-position: center center;
+    background-repeat: no-repeat;
+    margin: 0;
+    overflow-x: clip;
+    transition: background-image 0.5s ease;
+}
+
+.letra-nav { font-family: 'Almendra', 'Cormorant SC', serif; }
+.letra-titulo { font-family: 'Cormorant SC', 'Almendra', serif; }
+.letra-texto { font-family: 'Cormorant Garamond', serif; }
+.letra-caligrafia { font-family: 'Great Vibes', cursive; }
+
+.dorado-virreinal {
+    background: linear-gradient(to bottom, #fffdf2 0%, #fde68a 20%, #d4a238 45%, #8a5e14 55%, #fef08a 75%, #c89637 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0px 4px 10px rgba(0, 0, 0, 0.85));
+}
+
+@keyframes resplandor-divino {
+    0% { filter: drop-shadow(0px 0px 10px rgba(255, 224, 102, 0.25)) drop-shadow(0px 0px 18px rgba(16, 185, 129, 0.25)) drop-shadow(0px 15px 25px rgba(0, 0, 0, 0.9)); }
+    50% { filter: drop-shadow(0px 0px 28px rgba(255, 224, 102, 0.7)) drop-shadow(0px 0px 35px rgba(16, 185, 129, 0.45)) drop-shadow(0px 15px 25px rgba(0, 0, 0, 0.9)); }
+    100% { filter: drop-shadow(0px 0px 10px rgba(255, 224, 102, 0.25)) drop-shadow(0px 0px 18px rgba(16, 185, 129, 0.25)) drop-shadow(0px 15px 25px rgba(0, 0, 0, 0.9)); }
+}
+.texto-iluminado { animation: resplandor-divino 4.5s ease-in-out infinite; }
+
+@keyframes luz-fondo {
+    0% { opacity: 0.25; transform: scale(0.92); }
+    50% { opacity: 0.6; transform: scale(1.08); }
+    100% { opacity: 0.25; transform: scale(0.92); }
+}
+.luz-pulsante { animation: luz-fondo 4.5s ease-in-out infinite; }
+
+/* ==========================================================================
+   PERGAMINO CON MARCO VIRREINAL EN RELIEVE (COTÓN, ORO, CADENAS Y CAMPANAS)
+   ========================================================================== */
+.fondo-pergamino {
+    background-color: #f6efe0;
+    background-image: url('https://www.transparenttextures.com/patterns/cream-paper.png');
+    border: 10px solid #06381c;
+    border-radius: 12px;
+    box-shadow:
+        inset 0 0 0 2px #d4a238,
+        inset 0 0 0 6px #042613,
+        inset 0 0 0 8px #fde047,
+        inset 0 0 55px rgba(6, 56, 28, 0.28),
+        0 0 0 2px #b8861f,
+        0 0 0 5px #031f10,
+        0 28px 60px rgba(0, 0, 0, 0.94);
+    position: relative;
+}
+.fondo-pergamino::after {
+    content: '';
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    border: 1.5px dashed rgba(180, 130, 32, 0.65);
+    border-radius: 6px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Modo Marco PNG Personalizado para el Pergamino (subido desde Panel Admin) */
+.marco-pergamino-custom {
+    border-style: solid !important;
+    border-width: var(--marco-pergamino-width, 28px) !important;
+    border-image-source: var(--marco-pergamino-img);
+    border-image-slice: 60 fill;
+    border-image-repeat: round;
+    border-radius: 4px;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.92);
+}
+.marco-pergamino-custom::after {
+    display: none;
+}
+
+/* Modo Clásico Limpio */
+.estilo-marco-clasico .pergamino-ornamentos,
+.estilo-marco-clasico .pergamino-cadena-barra {
+    display: none !important;
+}
+
+/* Barras de cadena dorada en relieve (arriba y abajo del pergamino) */
+.pergamino-cadena-barra {
+    position: absolute;
+    left: 72px;
+    right: 72px;
+    height: 10px;
+    pointer-events: none;
+    z-index: 15;
+    opacity: 0.92;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='12' viewBox='0 0 36 12'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='0%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23fef08a'/%3E%3Cstop offset='50%25' stop-color='%23d4a238'/%3E%3Cstop offset='100%25' stop-color='%23784d0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='16' height='8' rx='4' fill='none' stroke='url(%23g)' stroke-width='2.4'/%3E%3Crect x='14' y='3.5' width='14' height='5' rx='2.5' fill='none' stroke='%23fde047' stroke-width='1.8'/%3E%3Ccircle cx='32' cy='6' r='2' fill='%23fef08a' stroke='%23784d0b' stroke-width='0.7'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-position: center;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+.pergamino-cadena-top { top: 4px; }
+.pergamino-cadena-bottom { bottom: 4px; }
+
+/* Esquinas barrocas doradas + campanillas + listones */
+.pergamino-esquina {
+    position: absolute;
+    width: 78px;
+    height: 78px;
+    pointer-events: none;
+    z-index: 20;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+}
+@media (min-width: 768px) {
+    .pergamino-esquina { width: 102px; height: 102px; }
+}
+.pergamino-esquina.esq-tl { top: -8px; left: -8px; }
+.pergamino-esquina.esq-tr { top: -8px; right: -8px; transform: scaleX(-1); }
+.pergamino-esquina.esq-bl { bottom: -8px; left: -8px; transform: scaleY(-1); }
+.pergamino-esquina.esq-br { bottom: -8px; right: -8px; transform: scale(-1, -1); }
+
+/* Imagen PNG de esquinero personalizada (espejada automáticamente en las 4 esquinas) */
+.esquina-custom-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Balanceo sutil de las campanillas y listones en las esquinas superiores */
+@keyframes repiqueCampana {
+    0%, 100% { transform: rotate(-4deg); }
+    50% { transform: rotate(4deg); }
+}
+.campana-colgante {
+    transform-origin: 24px 28px;
+    animation: repiqueCampana 4.2s ease-in-out infinite;
+}
+.ocultar-campanas-marco .campana-colgante { display: none !important; }
+.ocultar-listones-marco .listones-marco { display: none !important; }
+
+/* Divisor Virreinal (Cadena dorada + medallón / campanilla) bajo títulos */
+.divisor-virreinal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 340px;
+    margin: 0 auto 1.25rem;
+}
+.divisor-virreinal::before,
+.divisor-virreinal::after {
+    content: '';
+    flex: 1;
+    height: 10px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10'%3E%3Crect x='1' y='2' width='12' height='6' rx='3' fill='none' stroke='%23b8861f' stroke-width='1.8'/%3E%3Crect x='10' y='3' width='11' height='4' rx='2' fill='none' stroke='%23d4a238' stroke-width='1.4'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-position: center;
+}
+
+/* ==========================================================================
+   TARJETAS ESTILO "COTÓN BORDADO" (HISTORIA, MAYORDOMÍA, CUADRILLA, CATÁLOGO)
+   ========================================================================== */
+.marco-coton {
+    position: relative;
+    background: linear-gradient(180deg, rgba(255, 253, 245, 0.84) 0%, rgba(244, 236, 218, 0.92) 100%);
+    border: 3px solid #06381c;
+    border-radius: 12px;
+    box-shadow:
+        inset 0 0 0 1.5px #d4a238,
+        inset 0 0 0 4px rgba(6, 56, 28, 0.14),
+        0 0 0 1.5px #c89637,
+        0 10px 24px rgba(4, 30, 16, 0.22);
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.marco-coton::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 14px;
+    right: 14px;
+    height: 3px;
+    border-radius: 0 0 4px 4px;
+    background: linear-gradient(90deg, #9e0b40 0%, #fde047 25%, #10b981 50%, #2563eb 75%, #f97316 100%);
+    opacity: 0.85;
+    pointer-events: none;
+    z-index: 5;
+}
+.marco-coton::after {
+    content: '✦';
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: 11px;
+    color: #c89637;
+    text-shadow: 0 1px 2px rgba(6, 56, 28, 0.5);
+    pointer-events: none;
+    z-index: 5;
+}
+.marco-coton:hover {
+    transform: translateY(-3px);
+    box-shadow:
+        inset 0 0 0 2px #fde047,
+        inset 0 0 0 5px rgba(6, 56, 28, 0.18),
+        0 0 0 2px #d4a238,
+        0 16px 32px rgba(4, 30, 16, 0.32);
+}
+
+/* Si el admin sube un marco PNG propio para tarjetas */
+.marco-tarjeta-custom .marco-coton {
+    border-style: solid !important;
+    border-width: 14px !important;
+    border-image-source: var(--marco-tarjeta-img);
+    border-image-slice: 40 fill;
+    border-image-repeat: round;
+    box-shadow: 0 12px 26px rgba(4, 30, 16, 0.26);
+}
+.ocultar-listones-marco .marco-coton::before {
+    display: none;
+}
+
+.seccion-oculta { display: none !important; }
+.aparecer { animation: fadeIn 0.7s ease-out forwards; }
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* MENÚ SUPERIOR VERDE ESMERALDA LIMPIO + EFECTO METÁLICO VIRREINAL */
+.nav-esmeralda {
+    background: linear-gradient(90deg, rgba(2, 24, 12, 0.96) 0%, rgba(5, 52, 26, 0.95) 50%, rgba(2, 24, 12, 0.96) 100%);
+    border-bottom: 2px solid #d4a238;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.88);
+}
+
+.cenefa-listones {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(
+        90deg,
+        #9e0b40 0%,
+        #d4a238 14%,
+        #10b981 28%,
+        #2563eb 42%,
+        #f97316 56%,
+        #ffe066 70%,
+        #9e0b40 85%,
+        #10b981 100%
+    );
+    opacity: 0.78;
+    pointer-events: none;
+    z-index: 20;
+}
+
+/* Letras doradas en relieve + destello + rombo virreinal */
+.nav-link-virreinal {
+    position: relative;
+    padding: 0.35rem 0.55rem;
+    color: rgba(236, 253, 245, 0.86);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-link-virreinal::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -2px;
+    width: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #fde047, #ffffff, #d4a238, transparent);
+    transform: translateX(-50%);
+    transition: width 0.35s ease;
+    box-shadow: 0 0 10px rgba(255, 224, 102, 0.9);
+}
+
+.nav-link-virreinal::after {
+    content: '◆';
+    position: absolute;
+    left: 50%;
+    bottom: -11px;
+    font-size: 7px;
+    color: #ffe066;
+    opacity: 0;
+    transform: translateX(-50%) scale(0.4);
+    transition: all 0.35s ease;
+    text-shadow: 0 0 8px #ffe066;
+}
+
+.nav-link-virreinal:hover {
+    transform: translateY(-1px);
+    background: linear-gradient(120deg, #fde68a 0%, #ffffff 35%, #d4a238 65%, #fef08a 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 10px rgba(255, 224, 102, 0.7));
+    animation: brilloOroTexto 1.8s linear infinite;
+}
+
+.nav-link-virreinal:hover::before,
+.boton-nav-activo.nav-link-virreinal::before {
+    width: 100%;
+}
+
+.nav-link-virreinal:hover::after,
+.boton-nav-activo.nav-link-virreinal::after {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+}
+
+.boton-nav-activo.nav-link-virreinal {
+    background: linear-gradient(180deg, #fffbeb 0%, #ffe066 55%, #c89637 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 12px rgba(255, 224, 102, 0.8));
+}
+
+@keyframes brilloOroTexto {
+    0% { background-position: 0% center; }
+    100% { background-position: 200% center; }
+}
+
+/* PANTALLA DE PRECARGA REALISTA (TELÓN TEATRAL / PORTÓN 3D / IMAGEN EDITABLE) */
+.preloader-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    perspective: 1600px;
+    background: radial-gradient(circle at center, rgba(6, 78, 39, 0.92) 0%, rgba(2, 22, 11, 0.98) 78%);
+    transition: opacity 0.9s ease, visibility 0.9s ease, background 1.2s ease;
+}
+
+.preloader-overlay.preloader-abriendo {
+    background: transparent;
+}
+
+/* Destello cálido que nace desde la rendija central justo al abrir */
+.preloader-luz-central {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 6px;
+    transform: translateX(-50%) scaleX(1);
+    background: linear-gradient(180deg, rgba(254, 240, 138, 0.1) 0%, rgba(255, 224, 102, 0.95) 50%, rgba(254, 240, 138, 0.1) 100%);
+    box-shadow: 0 0 35px 12px rgba(255, 224, 102, 0.65), 0 0 85px 28px rgba(16, 185, 129, 0.45);
+    opacity: 0;
+    z-index: 3;
+    pointer-events: none;
+    transition: opacity 0.7s ease, transform 1.4s ease;
+}
+
+.preloader-luz-activa .preloader-luz-central {
+    opacity: 1;
+}
+
+.preloader-abriendo .preloader-luz-central {
+    opacity: 0;
+    transform: translateX(-50%) scaleX(34);
+}
+
+/* Bambalina (cenefa superior de terciopelo con borde dorado) */
+.preloader-bambalina {
+    position: absolute;
+    top: 0;
+    left: -2%;
+    right: -2%;
+    height: 54px;
+    z-index: 5;
+    pointer-events: none;
+    background:
+        repeating-linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.34) 0px,
+            rgba(16, 185, 129, 0.14) 24px,
+            rgba(255, 255, 255, 0.06) 36px,
+            rgba(0, 0, 0, 0.38) 64px
+        ),
+        linear-gradient(180deg, #021a0d 0%, #064e27 72%, #032b15 100%);
+    border-bottom: 3px solid #d4a238;
+    border-bottom-left-radius: 45% 24px;
+    border-bottom-right-radius: 45% 24px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85), inset 0 -6px 12px rgba(212, 162, 56, 0.25);
+    transition: transform 1.4s cubic-bezier(0.7, 0, 0.2, 1), opacity 1.1s ease;
+}
+
+.preloader-abriendo .preloader-bambalina {
+    transform: translateY(-130%);
+    opacity: 0;
+}
+
+.estilo-puertas-3d .preloader-bambalina,
+.estilo-cinematico .preloader-bambalina {
+    opacity: 0.35;
+    height: 22px;
+    border-radius: 0;
+}
+
+/* Hojas del telón / portón */
+.preloader-telon-izq,
+.preloader-telon-der {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50.6%;
+    overflow: hidden;
+    background: linear-gradient(180deg, #021c0e 0%, #053e1f 48%, #02170b 100%);
+    z-index: 2;
+    will-change: transform, border-radius, filter;
+    transition:
+        transform 1.85s cubic-bezier(0.65, 0, 0.22, 1),
+        border-radius 1.65s cubic-bezier(0.45, 0, 0.2, 1),
+        filter 1.4s ease;
+}
+
+.preloader-telon-izq {
+    left: 0;
+    transform-origin: top left;
+    box-shadow: inset -28px 0 55px rgba(0, 0, 0, 0.78), 10px 0 30px rgba(0, 0, 0, 0.65);
+}
+
+.preloader-telon-der {
+    right: 0;
+    transform-origin: top right;
+    box-shadow: inset 28px 0 55px rgba(0, 0, 0, 0.78), -10px 0 30px rgba(0, 0, 0, 0.65);
+}
+
+/* Imagen editable a pantalla completa dividida con precisión en dos mitades */
+.preloader-telon-img {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 100vw;
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+    pointer-events: none;
+}
+
+.preloader-telon-izq .preloader-telon-img { left: 0; }
+.preloader-telon-der .preloader-telon-img { right: 0; }
+
+/* Pliegues orgánicos de terciopelo con brillo y profundidad */
+.preloader-pliegues {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at 50% 20%, rgba(255, 224, 102, 0.11), transparent 65%),
+        repeating-linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.44) 0px,
+            rgba(0, 0, 0, 0.14) 18px,
+            rgba(52, 211, 153, 0.12) 38px,
+            rgba(255, 255, 255, 0.05) 50px,
+            rgba(0, 0, 0, 0.22) 72px,
+            rgba(0, 0, 0, 0.48) 96px
+        ),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, transparent 25%, transparent 78%, rgba(0, 0, 0, 0.68) 100%);
+    animation: mecerTelon 7s ease-in-out infinite;
+    transition: opacity 0.4s ease;
+}
+
+.con-imagen-telon .preloader-pliegues {
+    mix-blend-mode: multiply;
+    opacity: 0.58;
+}
+
+.estilo-puertas-3d.con-imagen-telon .preloader-pliegues {
+    opacity: 0.28;
+    animation: none;
+}
+
+@keyframes mecerTelon {
+    0%, 100% { transform: scaleX(1) translateX(0px); }
+    50% { transform: scaleX(1.035) translateX(3px); }
+}
+
+/* Galón dorado y flecos en la unión central */
+.preloader-fleco-centro {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 10px;
+    pointer-events: none;
+    background:
+        repeating-linear-gradient(
+            180deg,
+            #fef08a 0px,
+            #d4a238 4px,
+            #784d0b 7px,
+            #d4a238 11px
+        );
+    box-shadow: 0 0 14px rgba(212, 162, 56, 0.75);
+}
+
+.preloader-telon-izq .preloader-fleco-centro { right: 0; }
+.preloader-telon-der .preloader-fleco-centro { left: 0; }
+
+/* --- ESTILO 1: TELÓN DE TERCIOPELO RECOGIDO (NATURAL CON CURVA Y PLIEGUE) --- */
+.estilo-telon-teatro.preloader-abriendo .preloader-telon-izq {
+    transform: translateX(-92%) scaleX(0.32) skewY(-6deg);
+    border-bottom-right-radius: 65% 42%;
+    filter: brightness(0.82);
+}
+
+.estilo-telon-teatro.preloader-abriendo .preloader-telon-der {
+    transform: translateX(92%) scaleX(0.32) skewY(6deg);
+    border-bottom-left-radius: 65% 42%;
+    filter: brightness(0.82);
+}
+
+/* --- ESTILO 2: PORTÓN VIRREINAL 3D (ABRE EN PERSPECTIVA REAL) --- */
+.estilo-puertas-3d .preloader-telon-izq {
+    transform-origin: left center;
+    border-right: 2px solid #d4a238;
+}
+.estilo-puertas-3d .preloader-telon-der {
+    transform-origin: right center;
+    border-left: 2px solid #d4a238;
+}
+
+.estilo-puertas-3d.preloader-abriendo .preloader-telon-izq {
+    transform: rotateY(104deg);
+    filter: brightness(0.55);
+}
+.estilo-puertas-3d.preloader-abriendo .preloader-telon-der {
+    transform: rotateY(-104deg);
+    filter: brightness(0.55);
+}
+
+/* --- ESTILO 3: APERTURA CINEMATOGRÁFICA SUAVE --- */
+.estilo-cinematico.preloader-abriendo .preloader-telon-izq {
+    transform: translateX(-104%) scale(1.04);
+    filter: brightness(1.15);
+}
+.estilo-cinematico.preloader-abriendo .preloader-telon-der {
+    transform: translateX(104%) scale(1.04);
+    filter: brightness(1.15);
+}
+
+.preloader-oculto {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.preloader-barra-brillo {
+    background: linear-gradient(90deg, #059669, #d4a238, #fef08a, #d4a238);
+    background-size: 200% 100%;
+    animation: brilloOroTexto 1.4s linear infinite;
+    box-shadow: 0 0 14px rgba(255, 224, 102, 0.85);
+}
+
+/* VIDEO CON TRANSPARENCIA EN CABECERA */
+.video-transparente-screen {
+    mix-blend-mode: screen;
+}
+
+/* FLOR DEL TULIPÁN AFRICANO PROTAGONISTA (EDICIÓN 2027) */
+.tulipan-protagonista {
+    animation: florecerSuave 5.5s ease-in-out infinite;
+    filter: drop-shadow(0 12px 18px rgba(6, 56, 28, 0.35)) drop-shadow(0 0 14px rgba(249, 115, 22, 0.25));
+    transition: transform 0.5s ease, filter 0.5s ease;
+}
+.tulipan-protagonista:hover {
+    transform: scale(1.07);
+    filter: drop-shadow(0 16px 24px rgba(6, 56, 28, 0.45)) drop-shadow(0 0 22px rgba(253, 224, 71, 0.55));
+}
+
+@keyframes florecerSuave {
+    0%, 100% { transform: translateY(0px) scale(1); }
+    50% { transform: translateY(-4px) scale(1.025); }
+}
+
+/* MAPA Y MARCADOR EN VIVO */
+.contenedor-marcador { background: transparent; border: none; }
+.punto-vivo {
+    width: 100%;
+    height: 100%;
+    background-color: #10b981;
+    border: 3px solid #ffe066;
+    border-radius: 50%;
+    box-shadow: 0 0 15px #10b981, 0 0 30px #ffe066;
+    animation: latir 1.5s infinite;
+}
+@keyframes latir {
+    0% { transform: scale(0.82); opacity: 0.85; }
+    50% { transform: scale(1.28); opacity: 1; }
+    100% { transform: scale(0.82); opacity: 0.85; }
+}
+
+.admin-tab::-webkit-scrollbar { width: 6px; }
+.admin-tab::-webkit-scrollbar-thumb { background: #0b5c2f; border-radius: 4px; }
+
+/* AUSPICIADORES FLOTANTES */
+.sponsor-flotante {
+    position: fixed;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    border: 4px solid #d4a238;
+    background-color: white;
+    object-fit: cover;
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.65), 0 0 18px rgba(255, 224, 102, 0.85);
+    z-index: 5;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    animation: popSponsor 8s ease-in-out forwards;
+}
+
+@media (min-width: 768px) {
+    .sponsor-flotante { width: 140px; height: 140px; border-width: 5px; }
+}
+
+@keyframes popSponsor {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0); }
+    8% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); filter: drop-shadow(0 0 25px #ffe066); }
+    15% { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 15px #10b981); }
+    70% { opacity: 1; transform: translate(-50%, -100px) scale(1); filter: drop-shadow(0 0 10px #ffe066); }
+    100% { opacity: 0; transform: translate(-50%, -180px) scale(0.6); filter: blur(3px); }
+}
+
+/* === PARCHE MARCOS PNG START === */
+/* Marco PNG Virreinal exterior — proporción 1:1 exacta en esquinas, campanas y centro superior/inferior */
+.fondo-pergamino.marco-png-activo {
+    background-color: #f6efe0 !important;
+    background-image: url('https://www.transparenttextures.com/patterns/cream-paper.png') !important;
+    background-clip: padding-box !important;
+    border-style: solid !important;
+    border-width: 14px !important;
+    border-color: transparent !important;
+    border-image-source: var(--marco-png-url, url('https://i.imgur.com/9PhQYSt.png')) !important;
+    border-image-slice: var(--marco-png-slice, 46% 24%) !important;
+    border-image-width: var(--marco-png-w-top, 240px) var(--marco-png-w-side, 220px) !important;
+    border-image-outset: var(--marco-png-outset, 22px) !important;
+    border-image-repeat: var(--marco-png-repeat, stretch) !important;
+    border-radius: 0 !important;
+    box-shadow: 0 28px 65px rgba(0, 0, 0, 0.88) !important;
+    min-height: calc(var(--marco-png-w-top, 240px) * 2 + 60px) !important;
+    padding: 4.5rem 4rem !important;
+}
+
+/* Modo opcional: imagen completa estirada exactamente al 100% del borde */
+.fondo-pergamino.marco-png-activo.marco-modo-completo {
+    border-image-source: none !important;
+    border-width: 0 !important;
+    padding: clamp(2.5rem, 6vw, 5.5rem) !important;
+    position: relative !important;
+}
+.fondo-pergamino.marco-png-activo.marco-modo-completo::before {
+    content: '' !important;
+    display: block !important;
+    position: absolute !important;
+    inset: -10px !important;
+    background-image: var(--marco-png-url, url('https://i.imgur.com/9PhQYSt.png')) !important;
+    background-size: 100% 100% !important;
+    background-repeat: no-repeat !important;
+    pointer-events: none !important;
+    z-index: 25 !important;
+}
+
+@media (max-width: 768px) {
+    .fondo-pergamino.marco-png-activo {
+        border-width: 8px !important;
+        padding: 2.5rem 1.5rem !important;
+    }
+}
+
+/* Ocultar el 100% de cadenas, esquinas verdes y campanas del marco antiguo */
+.fondo-pergamino.marco-png-activo::before,
+.fondo-pergamino.marco-png-activo::after,
+.fondo-pergamino.marco-png-activo .marco-cadena-h,
+.fondo-pergamino.marco-png-activo .marco-cadena-v,
+.fondo-pergamino.marco-png-activo .marco-barra-cadena,
+.fondo-pergamino.marco-png-activo .esquina-virreinal,
+.fondo-pergamino.marco-png-activo .campana-marco,
+.fondo-pergamino.marco-png-activo > svg,
+.fondo-pergamino.marco-png-activo > [class*="esquina"],
+.fondo-pergamino.marco-png-activo > [class*="cadena"],
+.fondo-pergamino.marco-png-activo > [class*="campana"],
+.fondo-pergamino.marco-png-activo > [class*="ornamento"],
+.fondo-pergamino.marco-png-activo > [class*="borde-"],
+.fondo-pergamino.marco-png-activo > .pointer-events-none {
+    display: none !important;
+}
+
+/* Mantener visible el overlay solo cuando se elige el modo completo */
+.fondo-pergamino.marco-png-activo.marco-modo-completo::before {
+    display: block !important;
+}
+
+/* Limpiar "Nuestros Orígenes" (#contenido-historia) para que ningún marco interior corte ni tape el texto */
+#historia #contenido-historia,
+#contenido-historia.marco-coton,
+#contenido-historia.marco-tarjeta-custom {
+    border-image: none !important;
+    border-image-source: none !important;
+    background-image: none !important;
+    background-color: rgba(255, 252, 244, 0.72) !important;
+    border: 1.5px solid rgba(180, 130, 32, 0.45) !important;
+    border-left: 6px solid #064e2b !important;
+    border-radius: 12px !important;
+    box-shadow: 0 10px 28px rgba(6, 56, 28, 0.12) !important;
+    padding: 2rem 2.25rem !important;
+    position: relative !important;
+}
+#historia #contenido-historia::before,
+#historia #contenido-historia::after {
+    display: none !important;
+    content: none !important;
+}
+/* === PARCHE MARCOS PNG END === */

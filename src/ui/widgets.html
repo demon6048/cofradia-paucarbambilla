@@ -1,0 +1,29 @@
+<!-- WIDGET EN VIVO (Lado Derecho) -->
+<div class="fixed bottom-6 right-4 md:bottom-10 md:right-10 z-50 flex flex-col items-end pointer-events-auto">
+    <div class="bg-[#032613]/95 border border-[#d4a238] px-4 py-2 rounded-t-xl rounded-bl-xl rounded-br-sm shadow-[0_10px_24px_rgba(0,0,0,0.85)] mb-3 relative animate-pulse cursor-pointer" onclick="window.cambiarSeccion('recorrido')">
+        <p class="letra-titulo text-[#ffe066] text-[10px] md:text-xs font-black tracking-wider uppercase text-right leading-tight">
+            Sigue nuestro<br>recorrido en vivo
+        </p>
+        <div class="absolute -bottom-2 right-10 w-4 h-4 bg-[#032613] border-r border-b border-[#d4a238] rotate-45"></div>
+    </div>
+
+    <img onclick="window.cambiarSeccion('recorrido')" src="https://i.imgur.com/PVAwPZ4.png" alt="Danzante en Vivo" class="w-24 md:w-32 lg:w-36 object-contain cursor-pointer transition-transform duration-500 hover:scale-110 z-40 texto-iluminado">
+</div>
+
+<!-- CONTROL DISCRETO DE SONIDO DE BANDA (Esquina inferior izquierda) -->
+<button id="btn-audio-banda" onclick="window.toggleAudioBanda()" title="Escuchar / Silenciar Banda" class="fixed bottom-6 left-4 md:bottom-8 md:left-6 bg-[#032613]/90 text-[#ffe066] rounded-full w-11 h-11 flex items-center justify-center shadow-[0_6px_18px_rgba(0,0,0,0.8)] z-[85] hover:bg-[#0b5c2f] hover:scale-110 transition-all border border-[#d4a238]">
+    <span id="icono-audio-banda" class="text-lg">🔇</span>
+</button>
+
+<footer class="w-full bg-[#02160b] border-t-2 border-[#d4a238] py-8 text-center z-50 shadow-[0_-10px_25px_rgba(0,0,0,0.85)] relative mt-auto">
+    <p class="letra-titulo text-[#ffe066] text-sm md:text-base tracking-[0.18em] relative z-20 flex items-center justify-center gap-2 px-4">
+        <span id="btn-candado-admin" onclick="window.abrirModalPassword()" class="cursor-pointer opacity-20 hover:opacity-100 transition-opacity duration-300 select-none" title="Acceso Privado">🔒</span>
+        © 2027 Asociación Cofradía de Negritos Niño Jesús de Paucarbambilla.
+    </p>
+</footer>
+
+<!-- CARRITO FLOTANTE (Lado Izquierdo, encima del botón de sonido) -->
+<button id="btn-flotante-carrito" onclick="window.abrirModalCarrito()" class="fixed bottom-20 left-4 md:bottom-24 md:left-6 bg-emerald-700 text-white rounded-full p-4 md:p-5 shadow-[0_10px_25px_rgba(0,0,0,0.8)] z-[90] hidden hover:bg-emerald-600 hover:scale-110 transition-all border-2 border-[#ffe066]">
+    <span class="text-2xl md:text-3xl">🛒</span>
+    <span id="badge-carrito" class="absolute -top-2 -right-2 bg-[#9e0b40] text-white text-xs md:text-sm font-bold w-6 h-6 md:w-8 md:h-8 flex items-center justify-center rounded-full border-2 border-white">0</span>
+</button>

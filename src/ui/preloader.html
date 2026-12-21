@@ -1,0 +1,49 @@
+<div id="preloader-cofradia" class="preloader-overlay estilo-telon-teatro">
+    <div class="preloader-luz-central" aria-hidden="true"></div>
+    <div class="preloader-bambalina" aria-hidden="true"></div>
+
+    <div class="preloader-telon-izq">
+        <div id="preloader-img-izq" class="preloader-telon-img"></div>
+        <div class="preloader-pliegues"></div>
+        <div class="preloader-fleco-centro"></div>
+    </div>
+
+    <div class="preloader-telon-der">
+        <div id="preloader-img-der" class="preloader-telon-img"></div>
+        <div class="preloader-pliegues"></div>
+        <div class="preloader-fleco-centro"></div>
+    </div>
+
+    <div id="preloader-contenido" class="relative z-10 flex flex-col items-center text-center px-6 max-w-lg transition-all duration-700">
+        <div class="relative mb-5">
+            <div class="luz-pulsante absolute inset-0 bg-gradient-to-tr from-[#10b981] via-[#ffe066] to-[#059669] blur-[55px] rounded-full w-44 h-44 mx-auto"></div>
+            <img id="preloader-logo" src="https://i.imgur.com/NwPwvhP.png" alt="Escudo Cofradía" class="relative z-10 w-36 md:w-48 object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.95)]">
+        </div>
+
+        <p class="letra-nav text-xs md:text-sm tracking-[0.3em] uppercase text-emerald-300 font-bold mb-1">Asociación Cofradía de Negritos</p>
+        <h2 class="letra-titulo text-2xl md:text-4xl font-bold dorado-virreinal mb-1">Niño Jesús de Paucarbambilla</h2>
+        <p class="letra-caligrafia text-2xl md:text-3xl text-[#fef3c7] mb-7">Huánuco · Festividad 2027</p>
+
+        <!-- Paso 1: Botón de ingreso (habilita el audio real en todos los navegadores) -->
+        <div id="preloader-paso-inicio" class="flex flex-col items-center gap-3 w-full">
+            <button id="btn-ingresar-festividad" onclick="window.iniciarEntradaConSonido()" class="bg-gradient-to-r from-[#064e27] via-[#0b6b37] to-[#064e27] text-[#ffe066] border-2 border-[#d4a238] px-8 py-4 rounded-full letra-titulo font-bold text-sm md:text-base tracking-[0.2em] uppercase shadow-[0_0_30px_rgba(212,162,56,0.45)] hover:scale-105 hover:shadow-[0_0_45px_rgba(255,224,102,0.75)] transition-all duration-300 disabled:opacity-70 disabled:cursor-wait">
+                🔔 Ingresar a la Festividad
+            </button>
+            <button onclick="window.omitirPreloader()" class="text-xs text-emerald-200/70 hover:text-[#ffe066] underline tracking-widest uppercase transition mt-1">
+                Entrar sin sonido
+            </button>
+        </div>
+
+        <!-- Paso 2: Barra de progreso mientras se acerca la banda (5.5 seg) -->
+        <div id="preloader-paso-carga" class="hidden flex-col items-center w-full max-w-sm">
+            <p id="preloader-estado-texto" class="letra-texto italic text-lg md:text-xl text-[#fef3c7] mb-3 animate-pulse">🎺 A lo lejos se escucha la banda...</p>
+            <div class="w-full h-2.5 bg-[#02160b] rounded-full border border-[#d4a238]/60 overflow-hidden shadow-inner">
+                <div id="preloader-barra" class="h-full w-0 preloader-barra-brillo rounded-full transition-all duration-100"></div>
+            </div>
+            <div class="flex justify-between items-center w-full mt-2 text-xs text-emerald-300/90 font-bold tracking-widest">
+                <span id="preloader-porcentaje">0%</span>
+                <button onclick="window.omitirPreloader()" class="text-emerald-200/70 hover:text-[#ffe066] underline uppercase text-[10px]">Saltar</button>
+            </div>
+        </div>
+    </div>
+</div>

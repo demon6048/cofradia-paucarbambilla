@@ -1,0 +1,280 @@
+<div id="panel" class="seccion-contenido seccion-oculta aparecer">
+    <div class="text-center mb-8">
+        <h2 class="letra-titulo text-4xl text-[#06381c] font-black mb-4">Centro de Mando Pro</h2>
+        <div class="h-1 w-24 bg-[#0b5c2f] mx-auto rounded mb-4"></div>
+    </div>
+
+    <div class="bg-emerald-50/90 p-4 md:p-6 rounded-xl border-4 border-[#0b5c2f] text-black shadow-inner">
+        <div class="mb-4">
+            <label class="block letra-titulo font-bold mb-2 text-[#06381c]">Módulo a gestionar:</label>
+            <select id="admin-selector" onchange="window.cambiarTabAdmin()" class="w-full p-3 border-2 border-[#0b5c2f] rounded bg-white font-bold text-[#06381c] shadow-sm cursor-pointer">
+                <option value="admin-apariencia" class="bg-emerald-100 font-black">🎨 Apariencia (Logo, Fondo, Flor y Audio)</option>
+                <option value="admin-historia">📖 Historia</option>
+                <option value="admin-integrantes" selected>🕺 La Cuadrilla (con Reseñas)</option>
+                <option value="admin-mayordomia">👑 Mayordomía</option>
+                <option value="admin-actividades">📅 Actividades (Detallado)</option>
+                <option value="admin-catalogo">🛍️ Catálogo (Fotos y WhatsApp)</option>
+                <option value="admin-auspiciadores" class="bg-amber-100 font-bold">🤝 Auspiciadores (Explosivos)</option>
+                <option value="admin-envivo" class="bg-red-100 font-black">📍 Transmisión GPS</option>
+            </select>
+        </div>
+
+        <!-- MÓDULO: APARIENCIA EDITABLE EN TIEMPO REAL -->
+        <div id="admin-apariencia" class="admin-tab hidden space-y-4">
+            <p class="text-xs font-bold text-emerald-900 bg-emerald-100 p-3 border border-emerald-400 rounded">
+                ✨ Cambia el escudo central, el fondo de pantalla, la foto del Tulipán Africano en Inicio, un video con transparencia, el audio MP3 de la precarga y el contador en tiempo real.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white p-4 rounded-lg border border-emerald-200">
+                <div>
+                    <label class="block text-xs font-bold text-[#06381c] uppercase mb-1">URL del Logo / Escudo Central</label>
+                    <input type="text" id="cfg-logo-url" oninput="window.previewAparienciaAdmin()" placeholder="https://... o /img/escudo.png" class="w-full p-2 border rounded text-xs mb-2">
+                    <div class="flex justify-center bg-[#032613] rounded p-3 h-28 items-center">
+                        <img id="preview-logo-admin" src="" alt="Vista previa logo" class="max-h-24 object-contain">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-[#06381c] uppercase mb-1">URL del Fondo de Pantalla</label>
+                    <input type="text" id="cfg-fondo-url" oninput="window.previewAparienciaAdmin()" placeholder="https://... o /img/fondo.jpg" class="w-full p-2 border rounded text-xs mb-2">
+                    <div id="preview-fondo-admin" class="rounded h-28 bg-cover bg-center border border-emerald-700 flex items-end justify-center p-2">
+                        <span class="text-[10px] bg-black/60 text-white px-2 py-0.5 rounded">Vista previa del fondo</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FLOR DEL TULIPÁN / EMBLEMA DE INICIO EDITABLE -->
+            <div class="bg-white p-4 rounded-lg border border-emerald-200 space-y-2">
+                <label class="block text-xs font-bold text-[#06381c] uppercase">🌺 Foto / Emblema del Tulipán Africano (Sección Inicio)</label>
+                <p class="text-[11px] text-gray-600">Pega una URL de Imgur o una ruta local (ej: <code>/img/tulipan.png</code>). Si lo dejas vacío se muestra la ilustración del tulipán por defecto.</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+                    <div class="md:col-span-2 space-y-2">
+                        <input type="text" id="cfg-emblema-url" oninput="window.previewAparienciaAdmin()" placeholder="URL de foto o PNG transparente (vacío = ilustración por defecto)" class="w-full p-2 border rounded text-xs">
+                        <input type="text" id="cfg-emblema-texto" oninput="window.previewAparienciaAdmin()" placeholder="✦ Edición 2027 · Flor del Tulipán Africano ✦" class="w-full p-2 border rounded text-xs">
+                    </div>
+                    <div class="flex justify-center items-center bg-[#f6efe0] border border-emerald-300 rounded p-2 h-24">
+                        <img id="preview-emblema-admin" src="" alt="Vista previa emblema" class="hidden max-h-20 object-contain">
+                        <span id="preview-emblema-vacio" class="text-[11px] text-emerald-800 font-bold text-center">🌺 Ilustración SVG activa</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MARCOS Y CONTORNOS VIRREINALES (COTÓN, CADENAS, ORO Y PNG PROPIO) -->
+            <div class="bg-white p-4 rounded-lg border-2 border-amber-300 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="text-xs font-bold text-[#06381c] uppercase">👑 Marcos y Contornos Virreinales (Cotón, Cadenas, Campanas y Oro)</label>
+                    <div class="flex items-center gap-4">
+                        <label class="flex items-center gap-1.5 text-xs font-bold text-emerald-900 cursor-pointer">
+                            <input type="checkbox" id="cfg-marco-campanas" checked onchange="window.previewAparienciaAdmin()" class="accent-emerald-700 w-4 h-4">
+                            🔔 Campanas
+                        </label>
+                        <label class="flex items-center gap-1.5 text-xs font-bold text-emerald-900 cursor-pointer">
+                            <input type="checkbox" id="cfg-marco-listones" checked onchange="window.previewAparienciaAdmin()" class="accent-emerald-700 w-4 h-4">
+                            🎀 Listones
+                        </label>
+                    </div>
+                </div>
+
+                <p class="text-[11px] text-gray-600">
+                    Por defecto se muestran marcos bordados en oro con cadenas, campanillas y listones. Si diseñas tus propios contornos en <b>PNG transparente</b>, pégalos aquí (o guárdalos en <code>public/img/</code>) y se acomodarán automáticamente.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-[#06381c] mb-1">Estilo de Marco Principal:</label>
+                        <select id="cfg-marco-estilo" onchange="window.previewAparienciaAdmin()" class="w-full p-2 border rounded text-xs font-bold text-[#06381c] bg-emerald-50">
+                            <option value="bordado-oro">👑 Bordado Cotón Virreinal (Oro, Cadenas y Campanas)</option>
+                            <option value="imagen-custom">🖼️ Contorno PNG Propio (Marco Completo)</option>
+                            <option value="clasico">🌿 Esmeralda Clásico Limpio</option>
+                        </select>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] font-bold text-[#06381c] mb-1">
+                            <span>Grosor del Marco PNG (si usas marco completo):</span>
+                            <span id="lbl-marco-grosor">28px</span>
+                        </div>
+                        <input type="range" id="cfg-marco-grosor" min="14" max="56" value="28" oninput="window.previewAparienciaAdmin()" class="w-full accent-amber-600 cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-2 pt-1">
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-700 uppercase mb-1">1. Marco Completo Pergamino (PNG)</label>
+                        <input type="text" id="cfg-marco-pergamino-url" oninput="window.previewAparienciaAdmin()" placeholder="/img/marco.png o Imgur" class="w-full p-2 border rounded text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-700 uppercase mb-1">2. Esquinero PNG (se espeja en 4 esquinas)</label>
+                        <input type="text" id="cfg-marco-esquina-url" oninput="window.previewAparienciaAdmin()" placeholder="/img/esquina.png (opcional)" class="w-full p-2 border rounded text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-700 uppercase mb-1">3. Marco PNG Tarjetas (Cuadrilla/Catálogo)</label>
+                        <input type="text" id="cfg-marco-tarjeta-url" oninput="window.previewAparienciaAdmin()" placeholder="/img/tarjeta.png (opcional)" class="w-full p-2 border rounded text-xs">
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-lg border border-emerald-200 space-y-3">
+                <div>
+                    <div class="flex justify-between text-xs font-bold text-[#06381c] mb-1">
+                        <label for="cfg-opacidad-fondo">Oscuridad del velo verde sobre el fondo:</label>
+                        <span id="lbl-opacidad-fondo">80%</span>
+                    </div>
+                    <input type="range" id="cfg-opacidad-fondo" min="30" max="95" value="80" oninput="window.previewAparienciaAdmin()" class="w-full accent-emerald-700 cursor-pointer">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-[#06381c] uppercase mb-1">URL de la Imagen del Título (Niño Jesús de Paucarbambilla)</label>
+                    <input type="text" id="cfg-titulo-url" oninput="window.previewAparienciaAdmin()" placeholder="https://..." class="w-full p-2 border rounded text-xs">
+                </div>
+
+                <!-- VIDEO CON TRANSPARENCIA -->
+                <div class="pt-3 border-t border-emerald-100">
+                    <label class="block text-xs font-bold text-[#06381c] uppercase mb-1">🎬 Video con Transparencia en Cabecera (Opcional)</label>
+                    <p class="text-[11px] text-gray-600 mb-2">Usa un archivo <b>.webm (con canal alfa)</b> o un <b>.mp4 con fondo negro</b> (ej: <code>/media/danza.webm</code> o una URL externa).</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                        <input type="text" id="cfg-video-url" oninput="window.previewAparienciaAdmin()" placeholder="URL o /media/video.webm" class="md:col-span-2 w-full p-2 border rounded text-xs">
+                        <select id="cfg-video-blend" onchange="window.previewAparienciaAdmin()" class="w-full p-2 border rounded text-xs font-bold text-[#06381c]">
+                            <option value="alpha">Transparencia Real (.webm)</option>
+                            <option value="screen">Fondo Negro Transparente (Screen)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- PRECARGA CON SONIDO DE BANDA -->
+                <div class="pt-3 border-t border-emerald-100 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold text-[#06381c] uppercase">🎭 Telón de Precarga y Audio de Banda (MP3)</label>
+                        <label class="flex items-center gap-2 text-xs font-bold text-emerald-800 cursor-pointer">
+                            <input type="checkbox" id="cfg-preloader-activo" checked class="accent-emerald-700 w-4 h-4">
+                            Activar al abrir la web
+                        </label>
+                    </div>
+                    <p class="text-[11px] text-gray-600">Guarda tu MP3 en <code>public/audio/banda.mp3</code> y escribe <code>/audio/banda.mp3</code>, o súbelo a <b>catbox.moe</b> y pega su URL directa <code>.mp3</code>. Recuerda presionar <b>Guardar Apariencia</b> abajo.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2">
+                        <input type="text" id="cfg-audio-url" oninput="window.previewAparienciaAdmin()" placeholder="/audio/banda.mp3 o https://files.catbox.moe/..." class="md:col-span-6 w-full p-2 border rounded text-xs">
+                        <div class="md:col-span-2 flex items-center gap-1">
+                            <input type="number" id="cfg-preloader-duracion" min="3" max="12" step="0.5" value="5.5" oninput="window.previewAparienciaAdmin()" class="w-full p-2 border rounded text-xs">
+                            <span class="text-xs font-bold text-gray-600 shrink-0">seg.</span>
+                        </div>
+                        <button type="button" onclick="window.probarAudioAdmin()" class="md:col-span-2 bg-amber-600 text-white px-2 py-2 rounded text-xs font-bold hover:bg-amber-500 transition">🔊 Audio</button>
+                        <button type="button" onclick="window.probarPrecargaAdmin()" class="md:col-span-2 bg-emerald-700 text-white px-2 py-2 rounded text-xs font-bold hover:bg-emerald-600 transition">🎬 Precarga</button>
+                    </div>
+
+                    <!-- IMAGEN EDITABLE Y ESTILO REALISTA DEL TELÓN -->
+                    <div class="mt-3 p-3 bg-emerald-50/70 border border-emerald-200 rounded-lg space-y-2">
+                        <label class="block text-xs font-bold text-[#06381c] uppercase">🖼️ Imagen del Telón / Portada (Se parte en dos al abrir)</label>
+                        <p class="text-[11px] text-gray-600">Puedes poner una foto de la capilla, la cuadrilla, un portón virreinal o un telón bordado (ej: <code>/img/telon.jpg</code> o URL de Imgur). Vacío = terciopelo verde esmeralda.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+                            <div class="md:col-span-2 space-y-2">
+                                <input type="text" id="cfg-preloader-img-url" oninput="window.previewAparienciaAdmin()" placeholder="URL de imagen del telón (opcional)" class="w-full p-2 border rounded text-xs bg-white">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <select id="cfg-preloader-estilo" onchange="window.previewAparienciaAdmin()" class="w-full p-2 border rounded text-xs font-bold text-[#06381c] bg-white">
+                                        <option value="telon-teatro">🎭 Telón Terciopelo Recogido (Natural)</option>
+                                        <option value="puertas-3d">🚪 Portón Virreinal 3D (Perspectiva)</option>
+                                        <option value="cinematico">✨ Apertura Cinematográfica Suave</option>
+                                    </select>
+                                    <div class="flex flex-col justify-center bg-white border rounded px-2 py-1">
+                                        <div class="flex justify-between text-[10px] font-bold text-[#06381c]">
+                                            <span>Intensidad imagen:</span>
+                                            <span id="lbl-preloader-img-opacidad">75%</span>
+                                        </div>
+                                        <input type="range" id="cfg-preloader-img-opacidad" min="25" max="100" value="75" oninput="window.previewAparienciaAdmin()" class="w-full accent-emerald-700 cursor-pointer">
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="preview-preloader-img" class="rounded h-20 bg-[#032613] bg-cover bg-center border border-emerald-700 flex items-center justify-center p-1 text-center">
+                                <span id="preview-preloader-img-vacio" class="text-[10px] text-emerald-200 font-bold">🎭 Terciopelo verde esmeralda</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-emerald-100">
+                    <div>
+                        <label class="block text-xs font-bold text-[#06381c] uppercase mb-1">Fecha y Hora del Contador</label>
+                        <input type="datetime-local" id="cfg-fecha-contador" class="w-full p-2 border rounded text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#06381c] uppercase mb-1">Texto del Contador</label>
+                        <input type="text" id="cfg-etiqueta-contador" placeholder="Faltan para la Víspera:" class="w-full p-2 border rounded text-xs">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button onclick="window.guardarApariencia()" class="bg-[#06381c] text-[#ffe066] px-4 py-3 rounded font-bold flex-1 hover:bg-[#0b5c2f] transition uppercase letra-titulo shadow-md border border-[#d4a238]">💾 Guardar Apariencia en Vivo</button>
+                <button onclick="window.restaurarApariencia()" class="bg-gray-600 text-white px-4 py-3 rounded font-bold hover:bg-gray-500 transition uppercase text-xs">↺ Restaurar</button>
+            </div>
+        </div>
+
+        <div id="admin-historia" class="admin-tab hidden">
+            <textarea id="input-historia" class="w-full p-3 border-2 border-gray-300 rounded h-40 mb-2 text-black text-sm" placeholder="Escribe aquí la historia de la cofradía..."></textarea>
+            <button onclick="window.guardarHistoria()" class="bg-[#06381c] text-white px-4 py-3 rounded font-bold w-full hover:bg-[#0b5c2f] transition uppercase letra-titulo shadow-md">Guardar Historia</button>
+        </div>
+
+        <div id="admin-integrantes" class="admin-tab">
+            <input type="text" id="int-nombre" placeholder="Nombre del integrante" class="w-full p-2 mb-2 border rounded border-emerald-400">
+            <input type="text" id="int-rol" placeholder="Rol (Ej: Caporal)" class="w-full p-2 mb-2 border rounded border-emerald-400">
+            <input type="text" id="int-foto" placeholder="URL de Foto (Obligatorio para perfil)" class="w-full p-2 mb-2 border rounded text-xs">
+            <textarea id="int-bio" placeholder="Reseña personal: Estudios, tiempo bailando, anhelos..." class="w-full p-2 mb-2 border rounded text-sm h-20"></textarea>
+            <button id="btn-add-integrantes" onclick="window.agregarItem('integrantes', ['int-nombre', 'int-rol', 'int-foto', 'int-bio'])" class="bg-green-700 text-white px-4 py-2 rounded font-bold w-full hover:bg-green-600 transition mb-4 uppercase text-sm">➕ Añadir Integrante</button>
+            <div id="lista-admin-integrantes" class="space-y-2 mt-4 max-h-60 overflow-y-auto bg-gray-100 p-2 border rounded shadow-inner"></div>
+        </div>
+
+        <div id="admin-mayordomia" class="admin-tab hidden">
+            <input type="text" id="mayor-nombre" placeholder="Nombre completo" class="w-full p-2 mb-2 border rounded border-emerald-400">
+            <input type="text" id="mayor-cargo" placeholder="Cargo (Ej: Mayordomo Mayor)" class="w-full p-2 mb-2 border rounded border-emerald-400">
+            <input type="text" id="mayor-foto" placeholder="URL de Foto (Imgur/Facebook)" class="w-full p-2 mb-2 border rounded text-xs">
+            <button id="btn-add-mayordomia" onclick="window.agregarItem('mayordomia', ['mayor-nombre', 'mayor-cargo', 'mayor-foto'])" class="bg-green-700 text-white px-4 py-2 rounded font-bold w-full hover:bg-green-600 transition mb-4 uppercase text-sm">➕ Añadir Mayordomo</button>
+            <div id="lista-admin-mayordomia" class="space-y-2 mt-4 max-h-40 overflow-y-auto bg-gray-100 p-2 border rounded shadow-inner"></div>
+        </div>
+
+        <div id="admin-actividades" class="admin-tab hidden">
+            <input type="text" id="act-titulo" placeholder="Título (Ej: Gran Pollada Bailable)" class="w-full p-2 mb-2 border rounded border-emerald-400">
+            <div class="flex gap-2 mb-2">
+                <input type="text" id="act-fecha" placeholder="Fecha (Ej: 15 Dic)" class="w-1/2 p-2 border rounded border-emerald-400">
+                <input type="time" id="act-hora" class="w-1/2 p-2 border rounded text-gray-500">
+            </div>
+            <input type="text" id="act-foto" placeholder="URL del Afiche o Foto (Imgur)" class="w-full p-2 mb-2 border rounded text-xs">
+            <textarea id="act-desc" placeholder="Descripción: Para quién es, dónde será, costo de la tarjeta..." class="w-full p-2 mb-2 border rounded text-sm h-24"></textarea>
+            <button id="btn-add-actividades" onclick="window.agregarItem('actividades', ['act-titulo', 'act-fecha', 'act-foto', 'act-hora', 'act-desc'])" class="bg-green-700 text-white px-4 py-2 rounded font-bold w-full hover:bg-green-600 transition mb-4 uppercase text-sm">➕ Añadir Actividad</button>
+            <div id="lista-admin-actividades" class="space-y-2 mt-4 max-h-40 overflow-y-auto bg-gray-100 p-2 border rounded shadow-inner"></div>
+        </div>
+
+        <div id="admin-catalogo" class="admin-tab hidden">
+            <input type="text" id="cat-nombre" placeholder="Nombre del Producto" class="w-full p-2 mb-2 border rounded border-emerald-400">
+            <input type="number" id="cat-precio" placeholder="Precio (Soles)" class="w-full p-2 mb-2 border rounded border-emerald-400">
+            <textarea id="cat-desc" placeholder="Detalles: Tallas disponibles, material, colores..." class="w-full p-2 mb-2 border rounded text-sm h-16"></textarea>
+            <input type="number" id="cat-tel" placeholder="Número WhatsApp del Vendedor (Ej: 999888777)" class="w-full p-2 mb-2 border rounded">
+
+            <p class="text-xs font-bold text-gray-600 mt-2 mb-1">Imágenes del Producto (Mínimo 1):</p>
+            <input type="text" id="cat-foto1" placeholder="URL Foto 1 (Principal)" class="w-full p-2 mb-1 border rounded text-xs border-emerald-500">
+            <input type="text" id="cat-foto2" placeholder="URL Foto 2 (Opcional)" class="w-full p-2 mb-1 border rounded text-xs">
+            <input type="text" id="cat-foto3" placeholder="URL Foto 3 (Opcional)" class="w-full p-2 mb-4 border rounded text-xs">
+
+            <button id="btn-add-catalogo" onclick="window.agregarItem('catalogo', ['cat-nombre', 'cat-precio', 'cat-foto1', 'cat-desc', 'cat-tel', 'cat-foto2', 'cat-foto3'])" class="bg-green-700 text-white px-4 py-2 rounded font-bold w-full hover:bg-green-600 transition mb-4 uppercase text-sm">➕ Añadir Producto</button>
+            <div id="lista-admin-catalogo" class="space-y-2 mt-4 max-h-40 overflow-y-auto bg-gray-100 p-2 border rounded shadow-inner"></div>
+        </div>
+
+        <div id="admin-auspiciadores" class="admin-tab hidden">
+            <p class="text-xs mb-3 text-gray-700 font-bold bg-amber-100 p-2 border border-amber-300 rounded">💡 Estos logos aparecerán aleatoriamente a los costados de la pantalla cuando revienten los fuegos artificiales verdes.</p>
+            <input type="text" id="ausp-nombre" placeholder="Nombre de la Empresa o Auspiciador" class="w-full p-2 mb-2 border rounded border-emerald-400">
+            <input type="text" id="ausp-foto" placeholder="URL del Logo (Ej: imgur.com/... Preferible cuadrado 1:1)" class="w-full p-2 mb-2 border rounded text-xs">
+            <button id="btn-add-auspiciadores" onclick="window.agregarItem('auspiciadores', ['ausp-nombre', 'ausp-foto'])" class="bg-green-700 text-white px-4 py-2 rounded font-bold w-full hover:bg-green-600 transition mb-4 uppercase text-sm">➕ Añadir Auspiciador</button>
+            <div id="lista-admin-auspiciadores" class="space-y-2 mt-4 max-h-40 overflow-y-auto bg-gray-100 p-2 border rounded shadow-inner"></div>
+        </div>
+
+        <div id="admin-envivo" class="admin-tab hidden text-center">
+            <p class="text-sm font-bold text-gray-700 mb-2">1. Letrero para el público:</p>
+            <input type="text" id="input-estado-mapa" placeholder="Ej: Visitando a la familia..." class="w-full p-3 mb-2 border-2 border-gray-400 rounded">
+            <button onclick="window.guardarEstadoMapa()" class="bg-emerald-700 text-white px-4 py-2 rounded font-bold w-full hover:bg-emerald-600 transition mb-6 shadow-md">Actualizar Letrero</button>
+            <p class="text-sm font-bold text-gray-700 mb-2">2. Iniciar seguimiento de este celular:</p>
+            <button id="btn-transmitir-admin" onclick="window.transmitirGPS()" class="bg-red-700 text-white px-6 py-4 rounded-xl letra-titulo text-lg hover:bg-red-600 transition-colors uppercase font-black shadow-lg w-full border-2 border-red-900 animate-pulse">📡 INICIAR TRANSMISIÓN OFICIAL</button>
+            <button onclick="window.simularMovimiento()" class="mt-8 bg-gray-400 text-black px-4 py-2 rounded text-xs font-bold hover:bg-gray-500 w-full">Simulador (Para Pruebas)</button>
+        </div>
+
+        <!-- Botón para bloquear nuevamente el acceso secreto -->
+        <div class="mt-6 pt-4 border-t border-emerald-300 flex justify-end">
+            <button onclick="window.cerrarSesionAdmin()" class="bg-gray-800 text-amber-200 px-4 py-2 rounded text-xs letra-titulo uppercase font-bold hover:bg-black transition">🔒 Bloquear Centro de Mando</button>
+        </div>
+    </div>
+</div>
