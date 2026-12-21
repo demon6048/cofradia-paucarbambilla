@@ -555,47 +555,97 @@ export async function compartirInvitacionWhatsApp() {
 }
 
 // ============================================================================
-// REEMPLAZAR LINK EXTERNO EN NAV + INYECTAR SECCIÓN #crear-invitacion
+// REEMPLAZAR LINK EXTERNO EN NAV + UNIFORMIZAR MENÚ + QUITAR SORTEOS
 // ============================================================================
+function obtenerClaseNavBase(nav) {
+  const ref = Array.from(nav.querySelectorAll('button.btn-nav')).find((b) => {
+    const t = (b.textContent || '').toLowerCase();
+    return t.includes('historia') || t.includes('mayordom') || t.includes('cuadrilla');
+  });
+  if (ref) {
+    return ref.className
+      .replace(/\bboton-nav-activo\b/g, '')
+      .replace(/\btext-\[#ffe066\]\b/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  return 'btn-nav letra-nav letra-titulo tracking-widest text-[10px] md:text-sm uppercase transition-all duration-300 text-emerald-100 hover:text-white hover-brillo z-10';
+}
+
+function uniformizarMenuSuperior() {
+  const nav = document.querySelector('nav');
+  if (!nav) return;
+
+  // 1. Quitar "Sorteos" del menú superior
+  Array.from(nav.querySelectorAll('a, button')).forEach((el) => {
+    const txt = (el.textContent || '').toLowerCase();
+    const href = (el.getAttribute('href') || '').toLowerCase();
+    if (txt.includes('sorteo') || href.includes('sorteo')) {
+      el.remove();
+    }
+  });
+
+  // 2. Copiar la clase exacta de Historia / Mayordomía a Programa 2027 y Crear Invitación
+  const claseExacta = obtenerClaseNavBase(nav);
+
+  const btnProg = document.getElementById('btn-nav-programa2027');
+  if (btnProg) {
+    const estabaActivo = btnProg.classList.contains('boton-nav-activo');
+    btnProg.className = claseExacta + (estabaActivo ? ' boton-nav-activo' : '');
+    btnProg.textContent = 'Programa 2027';
+  }
+
+  const btnInv = document.getElementById('btn-nav-invitaciones');
+  if (btnInv) {
+    const estabaActivo = btnInv.classList.contains('boton-nav-activo');
+    btnInv.className = claseExacta + (estabaActivo ? ' boton-nav-activo' : '');
+    btnInv.textContent = 'Crear Invitación';
+  }
+}
+
 function reemplazarLinkNavInvitaciones() {
   const nav = document.querySelector('nav');
-  if (!nav || document.getElementById('btn-nav-invitaciones')) return;
+  if (!nav) return;
 
-  const linkAntiguo = Array.from(nav.querySelectorAll('a')).find(
-    (a) =>
-      (a.href || '').toLowerCase().includes('invitaciones') ||
-      (a.textContent || '').toLowerCase().includes('invitación') ||
-      (a.textContent || '').toLowerCase().includes('invitacion')
-  );
+  if (!document.getElementById('btn-nav-invitaciones')) {
+    const linkAntiguo = Array.from(nav.querySelectorAll('a')).find(
+      (a) =>
+        (a.href || '').toLowerCase().includes('invitaciones') ||
+        (a.textContent || '').toLowerCase().includes('invitación') ||
+        (a.textContent || '').toLowerCase().includes('invitacion')
+    );
 
-  const btn = document.createElement('button');
-  btn.id = 'btn-nav-invitaciones';
-  btn.type = 'button';
-  btn.className =
-    'btn-nav letra-nav letra-titulo tracking-widest text-[10px] md:text-sm uppercase transition-all duration-300 text-emerald-100 hover:text-white hover-brillo z-10';
-  btn.innerHTML = '💌 Crear Invitación';
-  btn.onclick = () => {
-    if (typeof window.cambiarSeccion === 'function') {
-      window.cambiarSeccion('crear-invitacion', btn);
-    }
-    try {
-      window.history.replaceState(null, '', '#crear-invitacion');
-    } catch {
-      // Ignorar si el navegador restringe history
-    }
-    setTimeout(() => renderizarCanvasInvitacion(), 120);
-  };
+    const btn = document.createElement('button');
+    btn.id = 'btn-nav-invitaciones';
+    btn.type = 'button';
+    btn.className = obtenerClaseNavBase(nav);
+    btn.textContent = 'Crear Invitación';
+    btn.onclick = () => {
+      if (typeof window.cambiarSeccion === 'function') {
+        window.cambiarSeccion('crear-invitacion', btn);
+      }
+      try {
+        window.history.replaceState(null, '', '#crear-invitacion');
+      } catch {
+        // Ignorar si el navegador restringe history
+      }
+      setTimeout(() => renderizarCanvasInvitacion(), 120);
+    };
 
-  if (linkAntiguo && linkAntiguo.parentNode) {
-    linkAntiguo.parentNode.replaceChild(btn, linkAntiguo);
-  } else {
-    const btnAdmin = document.getElementById('btn-admin-nav');
-    if (btnAdmin && btnAdmin.parentNode) {
-      btnAdmin.parentNode.insertBefore(btn, btnAdmin);
+    if (linkAntiguo && linkAntiguo.parentNode) {
+      linkAntiguo.parentNode.replaceChild(btn, linkAntiguo);
     } else {
-      nav.appendChild(btn);
+      const btnAdmin = document.getElementById('btn-admin-nav');
+      if (btnAdmin && btnAdmin.parentNode) {
+        btnAdmin.parentNode.insertBefore(btn, btnAdmin);
+      } else {
+        nav.appendChild(btn);
+      }
     }
   }
+
+  uniformizarMenuSuperior();
+  setTimeout(uniformizarMenuSuperior, 150);
 }
 
 function inyectarSeccionCreadorInvitaciones() {
