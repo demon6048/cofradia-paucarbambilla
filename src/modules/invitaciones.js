@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { db, auth } from '../config/firebaseConfig.js';
 import { APP_ID } from '../config/constants.js';
+import { PROGRAMA_2027_DATA } from '../data/programa2027Data.js';
 import { mostrarMensaje, abrirModalConfirmar } from './securityGate.js';
 
 const DISENOS_DEFAULT = [
@@ -41,15 +42,111 @@ let placaYPct = 47.3;
 const PERSONAJES = [
   'Caporal',
   'Pampa',
+  'Jefe de Corochanos',
   'Corochano',
   'Dama',
   'Turco',
   'Abanderado',
   'Cargadora',
   'Mayordomo',
+  'Presidente',
+  'Vicepresidente',
+  'Secretario',
+  'Tesorero',
+  'Coordinador(a)',
+  'Disciplina',
+  'Fiscalizador',
+  'Imagen Institucional',
   'Junta Directiva',
   'Devoto / Amigo',
 ];
+
+function normalizarClave(str) {
+  return String(str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function formatearTitleCase(texto) {
+  return String(texto || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map((palabra) => {
+      const primera = palabra.charAt(0).toLocaleUpperCase('es-PE');
+      const resto = palabra.slice(1).toLocaleLowerCase('es-PE');
+      return primera + resto;
+    })
+    .join(' ');
+}
+
+function construirDirectorioOficial() {
+  const mapa = new Map();
+
+  const registrar = (nombre, rol) => {
+    const limpio = String(nombre || '').trim();
+    if (!limpio) return;
+    const clave = normalizarClave(limpio);
+    if (!mapa.has(clave)) {
+      mapa.set(clave, { nombre: limpio, roles: [rol] });
+    } else {
+      const entry = mapa.get(clave);
+      if (!entry.roles.includes(rol)) entry.roles.push(rol);
+    }
+  };
+
+  // 1. Junta Directiva (prioridad de cargo institucional)
+  (PROGRAMA_2027_DATA.juntaDirectiva || []).forEach((j) => {
+    const cargoSingular =
+      j.cargo === 'Coordinadores'
+        ? 'Coordinador(a)'
+        : j.cargo === 'Fiscalizadores'
+          ? 'Fiscalizador'
+          : j.cargo;
+    (j.miembros || []).forEach((m) => registrar(m, cargoSingular));
+  });
+
+  // 2. La Cuadrilla 2027
+  (PROGRAMA_2027_DATA.cuadrilla || []).forEach((g) => {
+    if (g.jefe) registrar(g.jefe, 'Jefe de Corochanos');
+    const rolBase =
+      g.categoria === 'Caporales'
+        ? 'Caporal'
+        : g.categoria === 'Pampas'
+          ? 'Pampa'
+          : g.categoria === 'Corochanos'
+            ? 'Corochano'
+            : g.categoria === 'Cargadoras'
+              ? 'Cargadora'
+              : g.categoria;
+
+    (g.nombres || []).forEach((n) => {
+      if (g.categoria === 'Dama y Turco') {
+        const esDama = /yemeli|maria|rosa|ana|alessia|aracely|anghely/i.test(n);
+        registrar(n, esDama ? 'Dama' : 'Turco');
+      } else {
+        registrar(n, rolBase);
+      }
+    });
+  });
+
+  // 3. Mayordomos por día
+  (PROGRAMA_2027_DATA.mayordomosPorDia || []).forEach((m) => {
+    (m.familias || []).forEach((f) => registrar(f, 'Mayordomo'));
+  });
+
+  return Array.from(mapa.values()).map((item) => ({
+    nombre: item.nombre,
+    clave: normalizarClave(item.nombre),
+    rolPrincipal: item.roles.join(' · '),
+  }));
+}
+
+const DIRECTORIO_MIEMBROS = construirDirectorioOficial();
 
 const MENSAJES_ALEATORIOS = [
   '🔔✨ ¡Hola {para}! Te hago llegar esta invitación especial de parte de {deParte} ({personaje}) para celebrar juntos nuestras Fiestas 2027 en honor al Niño Jesús de Paucarbambilla (13 al 16 de enero en Huánuco). ¡No faltes!',
@@ -126,16 +223,36 @@ function obtenerValoresFormulario() {
   const deParte = (document.getElementById('ci-departe')?.value || '').trim();
   const personaje = (document.getElementById('ci-personaje')?.value || 'Devoto / Amigo').trim();
   const telefono = (document.getElementById('ci-telefono')?.value || '').replace(/\D/g, '');
-  const estiloFuente = document.getElementById('ci-fuente')?.value || 'serif';
-  return { para, deParte, personaje, telefono, estiloFuente };
+  return { para, deParte, personaje, telefono };
+}
+
+export function alCambiarDeParteInv(valor) {
+  const clave = normalizarClave(valor);
+  if (clave.length >= 3) {
+    const encontrado = DIRECTORIO_MIEMBROS.find((m) => m.clave === clave);
+    const select = document.getElementById('ci-personaje');
+    if (encontrado && select) {
+      let opt = Array.from(select.options).find((o) => o.value === encontrado.rolPrincipal);
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.value = encontrado.rolPrincipal;
+        opt.textContent = encontrado.rolPrincipal;
+        select.insertBefore(opt, select.firstChild);
+      }
+      select.value = encontrado.rolPrincipal;
+    }
+  }
+  renderizarCanvasInvitacion();
 }
 
 function armarMensajeWhatsApp() {
   const { para, deParte, personaje } = obtenerValoresFormulario();
+  const paraFmt = para ? formatearTitleCase(para) : 'Amigo(a)';
+  const deParteFmt = deParte ? formatearTitleCase(deParte) : 'un miembro de la Cofradía';
   const tpl = MENSAJES_ALEATORIOS[mensajePlantillaIdx] || MENSAJES_ALEATORIOS[0];
   const msg = tpl
-    .replace(/\{para\}/g, para || 'Amigo(a)')
-    .replace(/\{deParte\}/g, deParte || 'un miembro de la Cofradía')
+    .replace(/\{para\}/g, paraFmt)
+    .replace(/\{deParte\}/g, deParteFmt)
     .replace(/\{personaje\}/g, personaje || 'Cofradía NJDP');
   return msg + '\n\n🌐 Programa y novedades: https://demon6048.github.io/cofradia-paucarbambilla/';
 }
@@ -214,25 +331,22 @@ export async function renderizarCanvasInvitacion() {
     ctx.fillText('NIÑO JESÚS DE PAUCARBAMBILLA', W / 2, H * 0.34);
   }
 
-  const { para, deParte, personaje, estiloFuente } = obtenerValoresFormulario();
-  const textoNombre = para || 'Tu Invitado Especial';
+  const { para, deParte, personaje } = obtenerValoresFormulario();
+  const textoNombre = para ? formatearTitleCase(para) : 'Tu Invitado Especial';
 
   // --------------------------------------------------------------------------
-  // 1. TEXTO PRINCIPAL DENTRO DE LA PLACA DORADA (Y configurable, por defecto 47.3%)
+  // 1. TEXTO PRINCIPAL DENTRO DE LA PLACA DORADA (Caligrafía Festiva + Title Case)
   // --------------------------------------------------------------------------
   const plaqueCenterX = W * 0.5;
   const plaqueCenterY = H * (Number(placaYPct || 47.3) / 100);
-  const maxTextWidth = W * 0.63;
-  const maxTextHeight = H * 0.072;
+  const maxTextWidth = W * 0.64;
+  const maxTextHeight = H * 0.078;
 
-  const fontFamily =
-    estiloFuente === 'caligrafia'
-      ? '"Great Vibes", Georgia, serif'
-      : '"Cormorant Garamond", "Almendra", Georgia, serif';
-  const fontWeight = estiloFuente === 'caligrafia' ? '400' : '700';
+  const fontFamily = '"Great Vibes", Georgia, serif';
+  const fontWeight = '400';
 
-  let fontSize = estiloFuente === 'caligrafia' ? 92 : 76;
-  const minFontSize = 36;
+  let fontSize = 104;
+  const minFontSize = 42;
   let lineas = [textoNombre];
 
   while (fontSize >= minFontSize) {
@@ -264,23 +378,39 @@ export async function renderizarCanvasInvitacion() {
   ctx.restore();
 
   // --------------------------------------------------------------------------
-  // 2. FIRMA SUTIL EN ORO DEBAJO DE "Tradición que une, fe que perdura" (Y = 78.6%)
+  // 2. FIRMA EN ORO DEBAJO DE "Tradición que une, fe que perdura" (Agrandada)
   // --------------------------------------------------------------------------
   if (deParte) {
+    const deParteFmt = formatearTitleCase(deParte);
+    const lineaNombre = 'Con cariño de: ' + deParteFmt;
+    const lineaCargo = '✦ ' + personaje.toUpperCase() + ' ✦';
+
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 2;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 3;
 
+    // Ajustar tamaño del nombre completo para que sea grande y nunca se corte
+    let tamNombre = 44;
+    while (tamNombre > 28) {
+      ctx.font = '700 ' + tamNombre + 'px "Cormorant Garamond", Georgia, serif';
+      if (ctx.measureText(lineaNombre).width <= W * 0.84) break;
+      tamNombre -= 2;
+    }
     ctx.fillStyle = '#fde68a';
-    ctx.font = '600 32px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText('Con cariño de: ' + deParte, W / 2, H * 0.78);
+    ctx.fillText(lineaNombre, W / 2, H * 0.778);
 
-    ctx.fillStyle = 'rgba(254, 240, 138, 0.88)';
-    ctx.font = '700 24px "Cormorant SC", Georgia, serif';
-    ctx.fillText('✦ ' + personaje.toUpperCase() + ' ✦', W / 2, H * 0.805);
+    // Ajustar tamaño del cargo / personaje
+    let tamCargo = 31;
+    while (tamCargo > 20) {
+      ctx.font = '700 ' + tamCargo + 'px "Cormorant SC", Georgia, serif';
+      if (ctx.measureText(lineaCargo).width <= W * 0.82) break;
+      tamCargo -= 1;
+    }
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText(lineaCargo, W / 2, H * 0.812);
     ctx.restore();
   }
 
@@ -500,19 +630,30 @@ function inyectarSeccionCreadorInvitaciones() {
     (p) => '<option value="' + escapeHtml(p) + '">' + escapeHtml(p) + '</option>'
   ).join('');
 
+  const datalistMiembros = DIRECTORIO_MIEMBROS.map(
+    (m) =>
+      '<option value="' +
+      escapeHtml(m.nombre) +
+      '">' +
+      escapeHtml(m.rolPrincipal) +
+      '</option>'
+  ).join('');
+
   const sec = document.createElement('div');
   sec.id = 'crear-invitacion';
   sec.className = 'seccion-contenido seccion-oculta aparecer w-full';
   sec.innerHTML = `
     <div class="text-center mb-6 relative z-20 flex flex-col items-center">
-      <div class="prog-titulo-ovalo inline-flex flex-col items-center justify-center px-8 py-4 sm:px-12 sm:py-5 mb-2">
+      <div class="prog-titulo-ovalo inline-flex flex-col items-center justify-center px-8 py-4 sm:px-12 sm:py-5 mb-3">
         <p class="text-[10px] sm:text-xs uppercase tracking-[0.28em] font-bold text-emerald-800 mb-1">✦ Fiestas 2027 · Del 13 al 16 de Enero ✦</p>
         <h2 class="letra-titulo text-2xl sm:text-3xl md:text-4xl text-[#06381c] font-black leading-tight">Crear Invitación Oficial</h2>
         <div class="h-0.5 w-24 bg-gradient-to-r from-transparent via-[#c89637] to-transparent mx-auto rounded mt-2"></div>
       </div>
-      <p class="letra-texto text-sm sm:text-base text-emerald-950/90 max-w-2xl">
-        Elige tu diseño favorito, escribe a quién invitas y compártela al instante por WhatsApp o descárgala en alta definición.
-      </p>
+      <div class="ci-subtitulo-ovalo px-6 py-2.5 sm:px-8 sm:py-3 max-w-2xl">
+        <p class="letra-texto text-sm sm:text-base font-semibold text-[#06381c] leading-snug">
+          Elige tu diseño favorito, escribe a quién invitas y compártela al instante por WhatsApp o descárgala en alta definición.
+        </p>
+      </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start relative z-20">
@@ -531,28 +672,22 @@ function inyectarSeccionCreadorInvitaciones() {
 
           <div>
             <label class="block text-xs font-black uppercase tracking-wider text-[#06381c] mb-1">3. De parte de (Tu nombre):</label>
-            <input type="text" id="ci-departe" maxlength="36" oninput="window.renderizarCanvasInvitacion()" placeholder="Ej: Juan Pérez" class="w-full px-3.5 py-2.5 rounded-lg border border-emerald-700/35 bg-white text-[#06381c] font-semibold text-sm focus:outline-none focus:border-[#06381c]" />
+            <input type="text" id="ci-departe" list="lista-miembros-njdp" maxlength="48" oninput="window.alCambiarDeParteInv(this.value)" onchange="window.alCambiarDeParteInv(this.value)" placeholder="Escribe o elige tu nombre..." class="w-full px-3.5 py-2.5 rounded-lg border border-emerald-700/35 bg-white text-[#06381c] font-semibold text-sm focus:outline-none focus:border-[#06381c]" />
+            <datalist id="lista-miembros-njdp">${datalistMiembros}</datalist>
+            <p class="text-[10px] text-emerald-900/75 mt-1">💡 Si eres integrante o directiva, tu cargo se pone solo.</p>
           </div>
 
           <div>
-            <label class="block text-xs font-black uppercase tracking-wider text-[#06381c] mb-1">4. Tu personaje / rol:</label>
+            <label class="block text-xs font-black uppercase tracking-wider text-[#06381c] mb-1">4. Tu personaje / cargo:</label>
             <select id="ci-personaje" onchange="window.renderizarCanvasInvitacion()" class="w-full px-3 py-2.5 rounded-lg border border-emerald-700/35 bg-white text-[#06381c] font-semibold text-sm focus:outline-none focus:border-[#06381c]">
               ${opcionesPersonaje}
             </select>
           </div>
 
-          <div>
+          <div class="sm:col-span-2">
             <label class="block text-xs font-black uppercase tracking-wider text-[#06381c] mb-1">5. Tu celular (WhatsApp) *</label>
             <input type="tel" id="ci-telefono" maxlength="15" placeholder="Ej: 987654321" class="w-full px-3.5 py-2.5 rounded-lg border-2 border-amber-500/70 bg-amber-50/40 text-[#06381c] font-bold text-sm focus:outline-none focus:border-[#06381c]" />
             <p class="text-[10px] text-emerald-900/75 mt-1">Te avisaremos de sorteos y actividades oficiales.</p>
-          </div>
-
-          <div>
-            <label class="block text-xs font-black uppercase tracking-wider text-[#06381c] mb-1">Estilo de letra en la tarjeta:</label>
-            <select id="ci-fuente" onchange="window.renderizarCanvasInvitacion()" class="w-full px-3 py-2.5 rounded-lg border border-emerald-700/35 bg-white text-[#06381c] font-semibold text-sm focus:outline-none focus:border-[#06381c]">
-              <option value="serif">Virreinal Elegante (Clásica)</option>
-              <option value="caligrafia">Caligrafía Festiva (Cursiva)</option>
-            </select>
           </div>
         </div>
 
@@ -878,6 +1013,7 @@ function suscribirSeguidoresFirebase() {
 export function iniciarInvitaciones() {
   Object.assign(window, {
     renderizarCanvasInvitacion,
+    alCambiarDeParteInv,
     seleccionarDisenoInvitacion,
     cambiarMensajeAleatorioInv,
     descargarInvitacionHD,

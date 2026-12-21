@@ -813,6 +813,15 @@ body {
 /* === PARCHE PROGRAMA 2027 END === */
 
 /* === PARCHE INVITACIONES 2027 START === */
+.ci-subtitulo-ovalo {
+    background: radial-gradient(ellipse at center, rgba(252, 248, 238, 0.96) 55%, rgba(243, 233, 210, 0.92) 100%);
+    border: 1.5px solid #c89637;
+    border-radius: 9999px;
+    box-shadow:
+        0 0 0 3px rgba(6, 56, 28, 0.12),
+        0 8px 20px rgba(6, 56, 28, 0.18);
+    backdrop-filter: blur(4px);
+}
 .ci-diseno-card {
     border-color: rgba(200, 150, 55, 0.45);
 }
