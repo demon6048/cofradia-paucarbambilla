@@ -28,11 +28,16 @@ let filtroBusqueda = '';
 let listaInvitados = [];
 let plantillaWhatsApp = DEFAULT_PLANTILLA_WA;
 let pdfUrlActual = PROGRAMA_2027_DATA.pdfDefaultUrl;
+let programaDataActual = JSON.parse(JSON.stringify(PROGRAMA_2027_DATA));
+let adminProgSubTab = 'cronograma';
+let adminProgDiaId = 'dia13';
 
 const colInvitados = () =>
   collection(db, 'artifacts', APP_ID, 'public', 'data', 'invitados_especiales');
 const docInvitadosConfig = () =>
   doc(db, 'artifacts', APP_ID, 'public', 'data', 'config', 'invitados_2027');
+const docProgramaContenido = () =>
+  doc(db, 'artifacts', APP_ID, 'public', 'data', 'config', 'programa_2027_contenido');
 
 function escapeHtml(str) {
   return String(str || '')
@@ -41,6 +46,20 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function construirUrlMaps(mapaValor) {
+  const limpio = String(mapaValor || '').trim();
+  if (!limpio) return 'https://www.google.com/maps/search/?api=1&query=Hu%C3%A1nuco%2C+Per%C3%BA';
+  if (/^https?:\/\//i.test(limpio)) return limpio;
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(limpio);
+}
+
+function contarIntegrantesCuadrilla() {
+  return (programaDataActual.cuadrilla || []).reduce(
+    (acc, g) => acc + (g.jefe ? 1 : 0) + (Array.isArray(g.nombres) ? g.nombres.length : 0),
+    0
+  );
 }
 
 function resolverUrlRelativa(url) {
@@ -87,34 +106,32 @@ function esEventoEnVivo(diaIso, eventos, index) {
 // ============================================================================
 function crearHtmlBarraInvitacion(prefijo) {
   return `
-    <div id="box-invitacion-${prefijo}" class="inv-especial-bar w-full relative overflow-hidden rounded-2xl border-2 border-[#d4a238] bg-gradient-to-r from-[#042b16] via-[#063f21] to-[#042b16] text-emerald-50 px-4 py-3.5 md:px-6 md:py-4 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
+    <div id="box-invitacion-${prefijo}" class="inv-especial-bar w-full relative overflow-hidden rounded-2xl border-2 border-[#d4a238] bg-gradient-to-r from-[#042b16] via-[#063f21] to-[#042b16] text-emerald-50 px-4 py-4 md:px-6 md:py-5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
       <div class="inv-brillo-sweep pointer-events-none"></div>
-      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex items-center gap-3 text-left">
-          <div class="w-11 h-11 rounded-full bg-gradient-to-br from-[#fde68a] to-[#b8861f] text-[#042613] flex items-center justify-center text-xl shadow-[0_0_18px_rgba(253,224,71,0.55)] shrink-0 animate-bounce-sutil">
-            💌
+      <div class="relative z-10 flex flex-col items-center text-center gap-3.5 max-w-3xl mx-auto">
+        <div class="flex flex-col items-center gap-1">
+          <div class="flex items-center justify-center gap-2 flex-wrap">
+            <span class="w-8 h-8 rounded-full bg-gradient-to-br from-[#fde68a] to-[#b8861f] text-[#042613] flex items-center justify-center text-base shadow-[0_0_14px_rgba(253,224,71,0.55)] shrink-0 animate-bounce-sutil">
+              💌
+            </span>
+            <span class="text-[10px] uppercase tracking-[0.2em] font-black bg-[#fde047] text-[#042613] px-2.5 py-0.5 rounded-full">Festividad 2027</span>
+            <h3 class="letra-titulo text-base sm:text-lg md:text-xl font-bold text-[#fde68a] leading-tight">
+              ¿Quieres recibir tu Invitación Especial?
+            </h3>
           </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-[10px] uppercase tracking-[0.2em] font-black bg-[#fde047] text-[#042613] px-2 py-0.5 rounded-full">Festividad 2027</span>
-              <h3 class="letra-titulo text-base md:text-lg font-bold text-[#fde68a] leading-tight">
-                ¿Quieres recibir tu Invitación Especial?
-              </h3>
-            </div>
-            <p class="letra-texto text-xs md:text-sm text-emerald-100/90 leading-snug mt-0.5">
-              Déjanos tu nombre y WhatsApp para enviarte una invitación personalizada a nuestras fiestas (13 al 16 de enero).
-            </p>
-          </div>
+          <p class="letra-texto text-xs sm:text-sm md:text-base text-emerald-100/90 leading-snug max-w-xl">
+            Déjanos tu nombre y WhatsApp para enviarte una invitación personalizada a nuestras fiestas (13 al 16 de enero).
+          </p>
         </div>
 
-        <form onsubmit="window.enviarSolicitudInvitacion(event, '${prefijo}')" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full lg:w-auto">
+        <form onsubmit="window.enviarSolicitudInvitacion(event, '${prefijo}')" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 w-full max-w-2xl">
           <input
             type="text"
             id="inv-nombre-${prefijo}"
             required
             minlength="3"
             placeholder="Tu nombre completo"
-            class="px-3 py-2 rounded-lg bg-white/95 text-[#042613] placeholder-emerald-900/55 text-xs md:text-sm font-semibold border border-[#d4a238]/70 focus:outline-none focus:ring-2 focus:ring-[#fde047] sm:w-44 md:w-48"
+            class="sm:col-span-5 w-full px-3.5 py-2.5 rounded-lg bg-white/95 text-[#042613] placeholder-emerald-900/55 text-xs sm:text-sm font-semibold border border-[#d4a238]/70 focus:outline-none focus:ring-2 focus:ring-[#fde047]"
           />
           <input
             type="tel"
@@ -122,18 +139,18 @@ function crearHtmlBarraInvitacion(prefijo) {
             required
             placeholder="Celular (9 dígitos)"
             maxlength="15"
-            class="px-3 py-2 rounded-lg bg-white/95 text-[#042613] placeholder-emerald-900/55 text-xs md:text-sm font-semibold border border-[#d4a238]/70 focus:outline-none focus:ring-2 focus:ring-[#fde047] sm:w-36 md:w-40"
+            class="sm:col-span-3 w-full px-3.5 py-2.5 rounded-lg bg-white/95 text-[#042613] placeholder-emerald-900/55 text-xs sm:text-sm font-semibold border border-[#d4a238]/70 focus:outline-none focus:ring-2 focus:ring-[#fde047]"
           />
           <button
             type="submit"
             id="inv-btn-${prefijo}"
-            class="inv-btn-dorado px-4 py-2 rounded-lg font-black text-xs md:text-sm uppercase tracking-wider text-[#042613] whitespace-nowrap transition-transform hover:scale-[1.03] active:scale-95 shadow-[0_0_18px_rgba(253,224,71,0.45)] cursor-pointer"
+            class="sm:col-span-4 w-full inv-btn-dorado px-4 py-2.5 rounded-lg font-black text-xs sm:text-sm uppercase tracking-wider text-[#042613] whitespace-nowrap transition-transform hover:scale-[1.02] active:scale-95 shadow-[0_0_18px_rgba(253,224,71,0.45)] cursor-pointer"
           >
             🔔 Quiero mi Invitación
           </button>
         </form>
       </div>
-      <div id="inv-feedback-${prefijo}" class="hidden relative z-10 mt-2.5 text-center text-xs md:text-sm font-bold text-[#fef08a] bg-black/30 border border-[#fde047]/40 rounded-lg px-3 py-2"></div>
+      <div id="inv-feedback-${prefijo}" class="hidden relative z-10 mt-3 text-center text-xs md:text-sm font-bold text-[#fef08a] bg-black/30 border border-[#fde047]/40 rounded-lg px-3 py-2 max-w-2xl mx-auto"></div>
     </div>
   `;
 }
@@ -250,10 +267,12 @@ function inyectarSeccionPrograma() {
   sec.id = 'programa2027';
   sec.className = 'seccion-contenido seccion-oculta aparecer w-full';
   sec.innerHTML = `
-    <div class="text-center mb-6">
-      <p class="text-xs uppercase tracking-[0.35em] font-bold text-emerald-800 mb-1">✦ Del 13 al 16 de Enero · Huánuco, Perú ✦</p>
-      <h2 class="letra-titulo text-3xl md:text-5xl text-[#06381c] font-black mb-3">Programa Oficial 2027</h2>
-      <div class="h-1 w-28 bg-gradient-to-r from-transparent via-[#c89637] to-transparent mx-auto rounded mb-4"></div>
+    <div class="text-center mb-6 relative z-20 flex flex-col items-center">
+      <div class="prog-titulo-ovalo inline-flex flex-col items-center justify-center px-8 py-4 sm:px-12 sm:py-5 mb-4">
+        <p class="text-[10px] sm:text-xs uppercase tracking-[0.28em] font-bold text-emerald-800 mb-1">✦ Del 13 al 16 de Enero · Huánuco, Perú ✦</p>
+        <h2 class="letra-titulo text-2xl sm:text-3xl md:text-4xl text-[#06381c] font-black leading-tight">Programa Oficial 2027</h2>
+        <div class="h-0.5 w-24 bg-gradient-to-r from-transparent via-[#c89637] to-transparent mx-auto rounded mt-2"></div>
+      </div>
       <div class="flex flex-wrap justify-center items-center gap-2.5">
         <a id="btn-descargar-pdf-2027" href="${resolverUrlRelativa(pdfUrlActual)}" target="_blank" download class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#06381c] text-[#fde68a] border border-[#c89637] text-xs md:text-sm font-bold hover:bg-[#0a522a] transition shadow">
           📄 Descargar Programa PDF
@@ -265,19 +284,19 @@ function inyectarSeccionPrograma() {
     </div>
 
     <!-- 5 SUB-PESTAÑAS DEL PROGRAMA -->
-    <div class="flex flex-wrap justify-center gap-2 mb-6" id="prog2027-tabs">
+    <div class="flex flex-wrap justify-center gap-2 mb-6 relative z-20" id="prog2027-tabs">
       <button type="button" data-tab="cronograma" onclick="window.cambiarSubTabPrograma('cronograma')" class="prog-tab-btn prog-tab-activo">📅 Cronograma</button>
-      <button type="button" data-tab="cuadrilla" onclick="window.cambiarSubTabPrograma('cuadrilla')" class="prog-tab-btn">🕺 La Cuadrilla (34)</button>
+      <button type="button" data-tab="cuadrilla" id="prog-tab-cuadrilla" onclick="window.cambiarSubTabPrograma('cuadrilla')" class="prog-tab-btn">🕺 La Cuadrilla (${contarIntegrantesCuadrilla()})</button>
       <button type="button" data-tab="mayordomos" onclick="window.cambiarSubTabPrograma('mayordomos')" class="prog-tab-btn">👑 Mayordomos</button>
       <button type="button" data-tab="agradecimientos" onclick="window.cambiarSubTabPrograma('agradecimientos')" class="prog-tab-btn">🤝 Agradecimientos</button>
       <button type="button" data-tab="junta" onclick="window.cambiarSubTabPrograma('junta')" class="prog-tab-btn">🏛️ Junta Directiva</button>
     </div>
 
     <!-- CONTENIDO DINÁMICO -->
-    <div id="prog2027-contenido" class="w-full"></div>
+    <div id="prog2027-contenido" class="w-full relative z-20"></div>
 
     <!-- BLOQUE INVITACIÓN ESPECIAL AL PIE DEL PROGRAMA -->
-    <div id="ancla-invitacion-programa" class="mt-8">
+    <div id="ancla-invitacion-programa" class="mt-8 relative z-20">
       ${crearHtmlBarraInvitacion('programa')}
     </div>
   `;
@@ -315,12 +334,12 @@ export function filtrarNombresPrograma(valor) {
 }
 
 export function compartirDiaWhatsApp(diaId) {
-  const dia = PROGRAMA_2027_DATA.dias.find((d) => d.id === diaId);
+  const dia = (programaDataActual.dias || []).find((d) => d.id === diaId);
   if (!dia) return;
   let texto = '🔔 *COFRADÍA NIÑO JESÚS DE PAUCARBAMBILLA — PROGRAMA 2027*\n';
   texto += '📅 *' + dia.titulo + '*\n\n';
-  dia.eventos.forEach((ev) => {
-    texto += ev.icono + ' *' + ev.hora + '* — ' + ev.titulo + '\n' + ev.detalle + '\n\n';
+  (dia.eventos || []).forEach((ev) => {
+    texto += (ev.icono || '✦') + ' *' + ev.hora + '* — ' + ev.titulo + '\n' + ev.detalle + '\n\n';
   });
   texto += '🌐 Mira el programa completo aquí: https://demon6048.github.io/cofradia-paucarbambilla/';
   window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
@@ -330,11 +349,15 @@ function renderizarContenidoPrograma(soloLista = false) {
   const cont = document.getElementById('prog2027-contenido');
   if (!cont) return;
 
-  if (subTabActual === 'cronograma') {
-    const dia =
-      PROGRAMA_2027_DATA.dias.find((d) => d.id === diaActualId) || PROGRAMA_2027_DATA.dias[0];
+  const btnCuad = document.getElementById('prog-tab-cuadrilla');
+  if (btnCuad) btnCuad.innerText = '🕺 La Cuadrilla (' + contarIntegrantesCuadrilla() + ')';
 
-    const selectorDias = PROGRAMA_2027_DATA.dias
+  if (subTabActual === 'cronograma') {
+    const dias = programaDataActual.dias || [];
+    const dia = dias.find((d) => d.id === diaActualId) || dias[0];
+    if (!dia) return;
+
+    const selectorDias = dias
       .map((d) => {
         const activo = d.id === dia.id;
         return `
@@ -350,13 +373,13 @@ function renderizarContenidoPrograma(soloLista = false) {
       })
       .join('');
 
-    const eventosHtml = dia.eventos
+    const eventosHtml = (dia.eventos || [])
       .map((ev, idx) => {
         const enVivo = esEventoEnVivo(dia.fechaIso, dia.eventos, idx);
-        const mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ev.mapa);
+        const mapsUrl = construirUrlMaps(ev.mapa);
         return `
           <div class="relative pl-6 md:pl-8 pb-5 border-l-2 border-[#c89637]/60 last:border-l-transparent">
-            <span class="absolute -left-[13px] top-1 w-6 h-6 rounded-full bg-[#06381c] border-2 border-[#d4a238] flex items-center justify-center text-xs shadow">${ev.icono}</span>
+            <span class="absolute -left-[13px] top-1 w-6 h-6 rounded-full bg-[#06381c] border-2 border-[#d4a238] flex items-center justify-center text-xs shadow">${ev.icono || '✦'}</span>
             <div class="bg-white/80 rounded-xl p-4 border ${enVivo ? 'border-red-600 ring-2 ring-red-500/40' : 'border-[#c89637]/40'} shadow-sm hover:shadow-md transition">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                 <div class="flex items-center gap-2 flex-wrap">
@@ -394,10 +417,10 @@ function renderizarContenidoPrograma(soloLista = false) {
   }
 
   if (subTabActual === 'cuadrilla') {
-    const htmlLista = PROGRAMA_2027_DATA.cuadrilla
+    const htmlLista = (programaDataActual.cuadrilla || [])
       .map((grupo) => {
         const jefeMatch = grupo.jefe && grupo.jefe.toLowerCase().includes(filtroBusqueda);
-        const filtrados = grupo.nombres.filter((n) => n.toLowerCase().includes(filtroBusqueda));
+        const filtrados = (grupo.nombres || []).filter((n) => n.toLowerCase().includes(filtroBusqueda));
         if (filtroBusqueda && !jefeMatch && filtrados.length === 0) return '';
 
         return `
@@ -446,7 +469,7 @@ function renderizarContenidoPrograma(soloLista = false) {
   if (subTabActual === 'mayordomos') {
     cont.innerHTML = `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        ${PROGRAMA_2027_DATA.mayordomosPorDia
+        ${(programaDataActual.mayordomosPorDia || [])
           .map(
             (m) => `
           <div class="bg-white/85 rounded-xl p-5 border-2 border-[#c89637]/60 shadow-sm flex flex-col">
@@ -458,7 +481,7 @@ function renderizarContenidoPrograma(soloLista = false) {
               </div>
             </div>
             <ul class="space-y-2">
-              ${m.familias
+              ${(m.familias || [])
                 .map(
                   (f) => `
                 <li class="letra-texto text-base font-semibold text-[#1d3527] flex items-start gap-2">
@@ -479,7 +502,7 @@ function renderizarContenidoPrograma(soloLista = false) {
   }
 
   if (subTabActual === 'agradecimientos') {
-    const filtrados = PROGRAMA_2027_DATA.agradecimientos.filter((n) =>
+    const filtrados = (programaDataActual.agradecimientos || []).filter((n) =>
       n.toLowerCase().includes(filtroBusqueda)
     );
     const gridHtml = filtrados
@@ -513,7 +536,7 @@ function renderizarContenidoPrograma(soloLista = false) {
   if (subTabActual === 'junta') {
     cont.innerHTML = `
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        ${PROGRAMA_2027_DATA.juntaDirectiva
+        ${(programaDataActual.juntaDirectiva || [])
           .map(
             (j) => `
           <div class="bg-white/85 rounded-xl p-4 md:p-5 border border-[#c89637]/55 shadow-sm">
@@ -521,7 +544,7 @@ function renderizarContenidoPrograma(soloLista = false) {
               <span>${j.icono}</span> ${escapeHtml(j.cargo)}
             </h4>
             <ul class="space-y-1.5">
-              ${j.miembros
+              ${(j.miembros || [])
                 .map(
                   (m) => `
                 <li class="letra-texto text-base font-semibold text-[#1d3527] flex items-center gap-2">
@@ -739,9 +762,324 @@ export function exportarInvitadosCSV() {
   URL.revokeObjectURL(url);
 }
 
+// ============================================================================
+// 4. PANEL ADMIN: EDITOR DEL PROGRAMA OFICIAL 2027 (GPS, HORARIOS Y NOMBRES)
+// ============================================================================
+function inyectarTabAdminPrograma() {
+  const selector = document.getElementById('admin-selector');
+  if (!selector || document.getElementById('admin-programa2027')) return;
+
+  const opt = document.createElement('option');
+  opt.value = 'admin-programa2027';
+  opt.className = 'bg-amber-100 font-bold';
+  opt.innerText = '📜 Programa Oficial 2027 (Editar GPS y Nombres)';
+  selector.appendChild(opt);
+
+  const tab = document.createElement('div');
+  tab.id = 'admin-programa2027';
+  tab.className = 'admin-tab hidden space-y-4 text-left';
+  tab.innerHTML = `
+    <div class="p-3.5 rounded-xl bg-amber-50 border-2 border-amber-700">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <h4 class="font-bold text-amber-950 text-sm uppercase">📜 Editor del Programa 2027</h4>
+        <div class="flex gap-2">
+          <button type="button" onclick="window.guardarPrograma2027Admin()" class="bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded shadow cursor-pointer">
+            💾 Guardar en Vivo
+          </button>
+          <button type="button" onclick="window.restaurarPrograma2027Admin()" class="bg-gray-300 hover:bg-gray-400 text-gray-900 text-xs font-bold px-2.5 py-1.5 rounded cursor-pointer">
+            ↺ Restaurar
+          </button>
+        </div>
+      </div>
+      <p class="text-[11px] text-amber-900 leading-snug mb-3">
+        💡 En el campo <b>GPS / Google Maps</b> puedes pegar un enlace directo de Google Maps (<code>https://maps.app.goo.gl/...</code>), coordenadas exactas (<code>-9.9306, -76.2422</code>) o una dirección escrita.
+      </p>
+      <div class="flex flex-wrap gap-1.5" id="adm-prog-subtabs">
+        <button type="button" data-st="cronograma" onclick="window.cambiarSubTabAdminPrograma('cronograma')" class="adm-prog-btn bg-emerald-800 text-white px-2.5 py-1 rounded text-xs font-bold cursor-pointer">📅 Cronograma y GPS</button>
+        <button type="button" data-st="cuadrilla" onclick="window.cambiarSubTabAdminPrograma('cuadrilla')" class="adm-prog-btn bg-white text-emerald-950 border border-emerald-700/40 px-2.5 py-1 rounded text-xs font-bold cursor-pointer">🕺 La Cuadrilla</button>
+        <button type="button" data-st="mayordomos" onclick="window.cambiarSubTabAdminPrograma('mayordomos')" class="adm-prog-btn bg-white text-emerald-950 border border-emerald-700/40 px-2.5 py-1 rounded text-xs font-bold cursor-pointer">👑 Mayordomos</button>
+        <button type="button" data-st="agradecimientos" onclick="window.cambiarSubTabAdminPrograma('agradecimientos')" class="adm-prog-btn bg-white text-emerald-950 border border-emerald-700/40 px-2.5 py-1 rounded text-xs font-bold cursor-pointer">🤝 Agradecimientos</button>
+        <button type="button" data-st="junta" onclick="window.cambiarSubTabAdminPrograma('junta')" class="adm-prog-btn bg-white text-emerald-950 border border-emerald-700/40 px-2.5 py-1 rounded text-xs font-bold cursor-pointer">🏛️ Junta Directiva</button>
+      </div>
+    </div>
+
+    <div id="adm-prog-editor-body" class="space-y-3 max-h-[28rem] overflow-y-auto bg-gray-100 p-3 border rounded shadow-inner"></div>
+
+    <button type="button" onclick="window.guardarPrograma2027Admin()" class="bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs uppercase px-4 py-3 rounded-lg w-full shadow cursor-pointer">
+      💾 Guardar Todos los Cambios del Programa 2027
+    </button>
+  `;
+
+  const contenedorTabs = selector.closest('.bg-gray-200') || document.getElementById('panel');
+  if (contenedorTabs) contenedorTabs.appendChild(tab);
+  renderizarEditorAdminPrograma();
+}
+
+function capturarEdicionActualAdminPrograma() {
+  if (adminProgSubTab === 'cronograma') {
+    const dia = (programaDataActual.dias || []).find((d) => d.id === adminProgDiaId);
+    if (!dia) return;
+    const cards = document.querySelectorAll('#adm-prog-editor-body [data-ev-idx]');
+    if (cards.length === 0) return;
+    cards.forEach((card) => {
+      const idx = Number(card.dataset.evIdx);
+      if (!dia.eventos[idx]) return;
+      dia.eventos[idx].hora = card.querySelector('.adm-ev-hora')?.value.trim() || dia.eventos[idx].hora;
+      dia.eventos[idx].icono = card.querySelector('.adm-ev-icono')?.value.trim() || dia.eventos[idx].icono || '✦';
+      dia.eventos[idx].titulo = card.querySelector('.adm-ev-titulo')?.value.trim() || '';
+      dia.eventos[idx].detalle = card.querySelector('.adm-ev-detalle')?.value.trim() || '';
+      dia.eventos[idx].mapa = card.querySelector('.adm-ev-mapa')?.value.trim() || '';
+    });
+  } else if (adminProgSubTab === 'cuadrilla') {
+    const grupos = programaDataActual.cuadrilla || [];
+    grupos.forEach((g, idx) => {
+      const elJefe = document.getElementById('adm-cuad-jefe-' + idx);
+      const elNombres = document.getElementById('adm-cuad-nombres-' + idx);
+      if (elJefe) g.jefe = elJefe.value.trim();
+      if (elNombres) {
+        g.nombres = elNombres.value
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+    });
+  } else if (adminProgSubTab === 'mayordomos') {
+    (programaDataActual.mayordomosPorDia || []).forEach((m, idx) => {
+      const el = document.getElementById('adm-may-fam-' + idx);
+      if (el) {
+        m.familias = el.value
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+    });
+  } else if (adminProgSubTab === 'agradecimientos') {
+    const el = document.getElementById('adm-agrad-lista');
+    if (el) {
+      programaDataActual.agradecimientos = el.value
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+  } else if (adminProgSubTab === 'junta') {
+    (programaDataActual.juntaDirectiva || []).forEach((j, idx) => {
+      const el = document.getElementById('adm-junta-' + idx);
+      if (el) {
+        j.miembros = el.value
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+    });
+  }
+}
+
+export function cambiarSubTabAdminPrograma(nuevaSubTab) {
+  capturarEdicionActualAdminPrograma();
+  adminProgSubTab = nuevaSubTab;
+  document.querySelectorAll('#adm-prog-subtabs .adm-prog-btn').forEach((b) => {
+    const activo = b.dataset.st === nuevaSubTab;
+    b.className = activo
+      ? 'adm-prog-btn bg-emerald-800 text-white px-2.5 py-1 rounded text-xs font-bold cursor-pointer'
+      : 'adm-prog-btn bg-white text-emerald-950 border border-emerald-700/40 px-2.5 py-1 rounded text-xs font-bold cursor-pointer';
+  });
+  renderizarEditorAdminPrograma();
+}
+
+export function cambiarDiaAdminPrograma(diaId) {
+  capturarEdicionActualAdminPrograma();
+  adminProgDiaId = diaId;
+  renderizarEditorAdminPrograma();
+}
+
+export function agregarEventoAdminPrograma() {
+  capturarEdicionActualAdminPrograma();
+  const dia = (programaDataActual.dias || []).find((d) => d.id === adminProgDiaId);
+  if (!dia) return;
+  dia.eventos.push({
+    hora: '12:00 p. m.',
+    hora24: '12:00',
+    tipo: 'visita',
+    icono: '🔔',
+    titulo: 'Nueva actividad',
+    detalle: 'Descripción o dirección aquí...',
+    mapa: 'Paucarbambilla, Amarilis, Huánuco, Perú',
+  });
+  renderizarEditorAdminPrograma();
+}
+
+export function eliminarEventoAdminPrograma(idx) {
+  capturarEdicionActualAdminPrograma();
+  const dia = (programaDataActual.dias || []).find((d) => d.id === adminProgDiaId);
+  if (!dia || !dia.eventos[idx]) return;
+  dia.eventos.splice(idx, 1);
+  renderizarEditorAdminPrograma();
+}
+
+export function probarMapaEventoAdmin(idx) {
+  const input = document.querySelector('#adm-prog-editor-body [data-ev-idx="' + idx + '"] .adm-ev-mapa');
+  const valor = input ? input.value : '';
+  window.open(construirUrlMaps(valor), '_blank');
+}
+
+function renderizarEditorAdminPrograma() {
+  const body = document.getElementById('adm-prog-editor-body');
+  if (!body) return;
+
+  if (adminProgSubTab === 'cronograma') {
+    const dias = programaDataActual.dias || [];
+    const dia = dias.find((d) => d.id === adminProgDiaId) || dias[0];
+    if (!dia) return;
+
+    const botonesDia = dias
+      .map((d) => {
+        const activo = d.id === dia.id;
+        return `<button type="button" onclick="window.cambiarDiaAdminPrograma('${d.id}')" class="px-3 py-1.5 rounded text-xs font-bold cursor-pointer ${
+          activo ? 'bg-amber-600 text-white shadow' : 'bg-white text-gray-800 border border-gray-300'
+        }">${d.numero} · ${d.etiquetaCorta}</button>`;
+      })
+      .join('');
+
+    const eventosForm = (dia.eventos || [])
+      .map(
+        (ev, idx) => `
+        <div data-ev-idx="${idx}" class="bg-white p-3 rounded-lg border border-gray-300 shadow-sm space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-emerald-900">Evento #${idx + 1}</span>
+            <button type="button" onclick="window.eliminarEventoAdminPrograma(${idx})" class="text-[11px] bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2 py-0.5 rounded cursor-pointer">🗑️ Quitar</button>
+          </div>
+          <div class="grid grid-cols-12 gap-2">
+            <input type="text" value="${escapeHtml(ev.icono || '✦')}" class="adm-ev-icono col-span-2 p-1.5 border rounded text-center text-xs bg-white text-black" title="Ícono" />
+            <input type="text" value="${escapeHtml(ev.hora)}" placeholder="Hora" class="adm-ev-hora col-span-4 p-1.5 border rounded text-xs font-bold bg-white text-black" />
+            <input type="text" value="${escapeHtml(ev.titulo)}" placeholder="Título del evento" class="adm-ev-titulo col-span-6 p-1.5 border rounded text-xs font-bold bg-white text-black" />
+          </div>
+          <textarea rows="2" placeholder="Detalle del evento..." class="adm-ev-detalle w-full p-1.5 border rounded text-xs bg-white text-black">${escapeHtml(ev.detalle)}</textarea>
+          <div class="flex gap-1.5 items-center">
+            <input type="text" value="${escapeHtml(ev.mapa)}" placeholder="Dirección, coordenadas (-9.93,-76.24) o enlace Google Maps" class="adm-ev-mapa flex-1 p-1.5 border border-emerald-400 rounded text-xs bg-emerald-50/40 text-black" />
+            <button type="button" onclick="window.probarMapaEventoAdmin(${idx})" class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded shrink-0 cursor-pointer">🗺️ Probar</button>
+          </div>
+        </div>
+      `
+      )
+      .join('');
+
+    body.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="flex flex-wrap gap-1.5">${botonesDia}</div>
+        <button type="button" onclick="window.agregarEventoAdminPrograma()" class="bg-green-700 hover:bg-green-600 text-white text-xs font-bold px-3 py-1.5 rounded cursor-pointer">➕ Añadir Evento</button>
+      </div>
+      <div class="space-y-2.5">${eventosForm}</div>
+    `;
+    return;
+  }
+
+  if (adminProgSubTab === 'cuadrilla') {
+    body.innerHTML = (programaDataActual.cuadrilla || [])
+      .map(
+        (g, idx) => `
+        <div class="bg-white p-3 rounded-lg border border-gray-300 space-y-2">
+          <label class="block text-xs font-black text-emerald-950">${g.icono} ${escapeHtml(g.categoria)} (un nombre por línea)</label>
+          ${
+            typeof g.jefe === 'string'
+              ? `<div>
+                  <label class="block text-[11px] font-bold text-amber-800 mb-0.5">⭐ Jefe de Corochanos:</label>
+                  <input type="text" id="adm-cuad-jefe-${idx}" value="${escapeHtml(g.jefe)}" class="w-full p-1.5 border rounded text-xs bg-amber-50 text-black font-semibold" />
+                </div>`
+              : ''
+          }
+          <textarea id="adm-cuad-nombres-${idx}" rows="${Math.min(10, Math.max(3, (g.nombres || []).length))}" class="w-full p-2 border rounded text-xs bg-white text-black">${escapeHtml((g.nombres || []).join('\n'))}</textarea>
+        </div>
+      `
+      )
+      .join('');
+    return;
+  }
+
+  if (adminProgSubTab === 'mayordomos') {
+    body.innerHTML = (programaDataActual.mayordomosPorDia || [])
+      .map(
+        (m, idx) => `
+        <div class="bg-white p-3 rounded-lg border border-gray-300 space-y-1.5">
+          <label class="block text-xs font-black text-emerald-950">👑 Día ${m.dia} — ${escapeHtml(m.nombreDia)} (una familia por línea)</label>
+          <textarea id="adm-may-fam-${idx}" rows="3" class="w-full p-2 border rounded text-xs bg-white text-black">${escapeHtml((m.familias || []).join('\n'))}</textarea>
+        </div>
+      `
+      )
+      .join('');
+    return;
+  }
+
+  if (adminProgSubTab === 'agradecimientos') {
+    body.innerHTML = `
+      <div class="bg-white p-3 rounded-lg border border-gray-300 space-y-1.5">
+        <label class="block text-xs font-black text-emerald-950">🤝 Lista de Agradecimientos (un nombre por línea)</label>
+        <textarea id="adm-agrad-lista" rows="14" class="w-full p-2 border rounded text-xs bg-white text-black">${escapeHtml((programaDataActual.agradecimientos || []).join('\n'))}</textarea>
+      </div>
+    `;
+    return;
+  }
+
+  if (adminProgSubTab === 'junta') {
+    body.innerHTML = (programaDataActual.juntaDirectiva || [])
+      .map(
+        (j, idx) => `
+        <div class="bg-white p-3 rounded-lg border border-gray-300 space-y-1.5">
+          <label class="block text-xs font-black text-emerald-950">${j.icono} ${escapeHtml(j.cargo)} (un nombre por línea)</label>
+          <textarea id="adm-junta-${idx}" rows="${Math.max(2, (j.miembros || []).length)}" class="w-full p-2 border rounded text-xs bg-white text-black">${escapeHtml((j.miembros || []).join('\n'))}</textarea>
+        </div>
+      `
+      )
+      .join('');
+  }
+}
+
+export async function guardarPrograma2027Admin() {
+  capturarEdicionActualAdminPrograma();
+  renderizarContenidoPrograma();
+
+  try {
+    if (db && auth?.currentUser) {
+      await setDoc(docProgramaContenido(), {
+        data: programaDataActual,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    mostrarMensaje('✅ Programa Oficial 2027 actualizado y guardado en vivo.');
+  } catch (err) {
+    console.error('Error guardando programa 2027:', err);
+    mostrarMensaje('⚠️ No se pudo guardar en Firebase. Revisa tu conexión.');
+  }
+}
+
+export function restaurarPrograma2027Admin() {
+  abrirModalConfirmar(
+    '¿Deseas restaurar el Programa 2027 a los datos originales del archivo?',
+    async () => {
+      programaDataActual = JSON.parse(JSON.stringify(PROGRAMA_2027_DATA));
+      renderizarEditorAdminPrograma();
+      renderizarContenidoPrograma();
+      await guardarPrograma2027Admin();
+    }
+  );
+}
+
 function suscribirFirebaseInvitados() {
   if (!db) return;
   try {
+    onSnapshot(docProgramaContenido(), (snap) => {
+      if (snap.exists() && snap.data()?.data) {
+        programaDataActual = {
+          ...JSON.parse(JSON.stringify(PROGRAMA_2027_DATA)),
+          ...snap.data().data,
+        };
+        renderizarContenidoPrograma();
+        const tabAdm = document.getElementById('admin-programa2027');
+        if (tabAdm && !tabAdm.classList.contains('hidden')) {
+          renderizarEditorAdminPrograma();
+        }
+      }
+    });
+
     onSnapshot(docInvitadosConfig(), (snap) => {
       if (snap.exists()) {
         const d = snap.data();
@@ -812,12 +1150,20 @@ export function iniciarPrograma2027() {
     toggleInvitadoEnviado,
     eliminarInvitadoEspecial,
     exportarInvitadosCSV,
+    cambiarSubTabAdminPrograma,
+    cambiarDiaAdminPrograma,
+    agregarEventoAdminPrograma,
+    eliminarEventoAdminPrograma,
+    probarMapaEventoAdmin,
+    guardarPrograma2027Admin,
+    restaurarPrograma2027Admin,
   });
 
   inyectarBotonNavPrograma();
   inyectarBarraInvitacionInicio();
   inyectarSeccionPrograma();
   inyectarTabAdminInvitados();
+  inyectarTabAdminPrograma();
   engancharVisibilidadBarraInicio();
   suscribirFirebaseInvitados();
 }

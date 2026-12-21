@@ -744,6 +744,19 @@ body {
 /* === PARCHE MARCOS PNG END === */
 
 /* === PARCHE PROGRAMA 2027 START === */
+/* Medallón ovoide para el título del Programa Oficial 2027 (lo protege de las flores del marco) */
+.prog-titulo-ovalo {
+    background: radial-gradient(ellipse at center, rgba(252, 248, 238, 0.98) 55%, rgba(243, 233, 210, 0.94) 100%);
+    border: 2px solid #c89637;
+    border-radius: 9999px;
+    box-shadow:
+        0 0 0 4px rgba(6, 56, 28, 0.14),
+        0 10px 28px rgba(6, 56, 28, 0.22),
+        inset 0 0 14px rgba(212, 162, 56, 0.28);
+    backdrop-filter: blur(4px);
+    max-width: 92%;
+}
+
 /* Barra compacta y vistosa «Invitación Especial 2027» */
 .inv-hero-wrapper {
     margin-bottom: calc(var(--marco-png-outset, 22px) + 18px);
