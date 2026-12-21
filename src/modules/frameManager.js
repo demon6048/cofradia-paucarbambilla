@@ -293,6 +293,23 @@ export function iniciarGestorMarcos() {
   }
   window.addEventListener('resize', () => aplicarMarcoPngDOM(configActual));
 
+  // Permitir ampliar el afiche al hacer clic en cualquier imagen de Actividades
+  const contAct = document.getElementById('contenido-actividades');
+  if (contAct && !contAct.dataset.zoomActividades) {
+    contAct.dataset.zoomActividades = '1';
+    contAct.addEventListener('click', (ev) => {
+      const img = ev.target.closest('img');
+      if (!img || !contAct.contains(img)) return;
+      const card = img.closest('#contenido-actividades > div');
+      const titulo = card?.querySelector('h4')?.innerText?.trim() || 'Actividad Oficial';
+      const fecha = card?.querySelector('span')?.innerText?.trim() || 'Cofradía NJDP';
+      const desc = card?.querySelector('p')?.innerText?.trim() || '';
+      if (typeof window.abrirModalDetalle === 'function') {
+        window.abrirModalDetalle(titulo, fecha, img.src, desc, false);
+      }
+    });
+  }
+
   if (db) {
     try {
       onSnapshot(

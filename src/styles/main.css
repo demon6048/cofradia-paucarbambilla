@@ -741,6 +741,86 @@ body {
     display: none !important;
     content: none !important;
 }
+
+/* ==========================================================================
+   ACTIVIDADES Y EVENTOS: Marco dorado virreinal rectangular con esquinas SVG
+   (Reemplaza el marco floral repetido solo en esta sección para 100% legibilidad)
+   ========================================================================== */
+#actividades #contenido-actividades > div,
+#actividades #contenido-actividades > div.marco-coton,
+#actividades #contenido-actividades > div.marco-tarjeta-custom {
+    border-image: none !important;
+    border-image-source: none !important;
+    background-color: #fbf6ea !important;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M2 26V8C2 4.7 4.7 2 8 2H26' fill='none' stroke='%23b8861f' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M6 21V10C6 7.8 7.8 6 10 6H21' fill='none' stroke='%23eab308' stroke-width='1.1' opacity='0.85'/%3E%3Ccircle cx='8.5' cy='8.5' r='2.1' fill='%23d4a238'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg transform='rotate(90 14 14)'%3E%3Cpath d='M2 26V8C2 4.7 4.7 2 8 2H26' fill='none' stroke='%23b8861f' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M6 21V10C6 7.8 7.8 6 10 6H21' fill='none' stroke='%23eab308' stroke-width='1.1' opacity='0.85'/%3E%3Ccircle cx='8.5' cy='8.5' r='2.1' fill='%23d4a238'/%3E%3C/g%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg transform='rotate(270 14 14)'%3E%3Cpath d='M2 26V8C2 4.7 4.7 2 8 2H26' fill='none' stroke='%23b8861f' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M6 21V10C6 7.8 7.8 6 10 6H21' fill='none' stroke='%23eab308' stroke-width='1.1' opacity='0.85'/%3E%3Ccircle cx='8.5' cy='8.5' r='2.1' fill='%23d4a238'/%3E%3C/g%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg transform='rotate(180 14 14)'%3E%3Cpath d='M2 26V8C2 4.7 4.7 2 8 2H26' fill='none' stroke='%23b8861f' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M6 21V10C6 7.8 7.8 6 10 6H21' fill='none' stroke='%23eab308' stroke-width='1.1' opacity='0.85'/%3E%3Ccircle cx='8.5' cy='8.5' r='2.1' fill='%23d4a238'/%3E%3C/g%3E%3C/svg%3E"),
+        linear-gradient(135deg, rgba(255, 253, 247, 0.96) 0%, rgba(246, 237, 218, 0.94) 100%) !important;
+    background-position:
+        top 8px left 8px,
+        top 8px right 8px,
+        bottom 8px left 8px,
+        bottom 8px right 8px,
+        center !important;
+    background-repeat: no-repeat !important;
+    background-size: 26px 26px, 26px 26px, 26px 26px, 26px 26px, cover !important;
+    border: 2px solid #c89637 !important;
+    border-radius: 14px !important;
+    box-shadow:
+        0 0 0 1px rgba(6, 56, 28, 0.16),
+        inset 0 0 0 4px rgba(251, 246, 234, 0.9),
+        inset 0 0 0 5.5px rgba(200, 150, 55, 0.42),
+        0 12px 28px rgba(6, 56, 28, 0.15) !important;
+    overflow: hidden !important;
+    position: relative !important;
+    padding: 0 !important;
+    transition: transform 0.25s ease, box-shadow 0.25s ease !important;
+}
+#actividades #contenido-actividades > div:hover {
+    transform: translateY(-2px);
+    box-shadow:
+        0 0 0 1px rgba(6, 56, 28, 0.22),
+        inset 0 0 0 4px rgba(251, 246, 234, 0.9),
+        inset 0 0 0 5.5px rgba(212, 162, 56, 0.72),
+        0 16px 34px rgba(6, 56, 28, 0.22) !important;
+}
+#actividades #contenido-actividades > div::before,
+#actividades #contenido-actividades > div::after {
+    display: none !important;
+    content: none !important;
+}
+#actividades #contenido-actividades > div > img {
+    width: 100% !important;
+    max-height: 280px !important;
+    object-fit: cover !important;
+    border: none !important;
+    border-bottom: 2px solid rgba(200, 150, 55, 0.65) !important;
+    cursor: zoom-in !important;
+    position: relative !important;
+    z-index: 2 !important;
+    transition: transform 0.35s ease !important;
+}
+#actividades #contenido-actividades > div > img:hover {
+    transform: scale(1.02);
+}
+@media (min-width: 768px) {
+    #actividades #contenido-actividades > div > img {
+        width: 220px !important;
+        min-height: 220px !important;
+        max-height: none !important;
+        height: auto !important;
+        flex-shrink: 0 !important;
+        border-bottom: none !important;
+        border-right: 2px solid rgba(200, 150, 55, 0.65) !important;
+    }
+}
+#actividades #contenido-actividades > div > div {
+    padding: 1.5rem 2rem !important;
+    position: relative !important;
+    z-index: 2 !important;
+}
 /* === PARCHE MARCOS PNG END === */
 
 /* === PARCHE PROGRAMA 2027 START === */
