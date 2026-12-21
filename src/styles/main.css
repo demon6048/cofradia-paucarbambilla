@@ -811,3 +811,18 @@ body {
     box-shadow: 0 4px 14px rgba(6, 56, 28, 0.35);
 }
 /* === PARCHE PROGRAMA 2027 END === */
+
+/* === PARCHE INVITACIONES 2027 START === */
+.ci-diseno-card {
+    border-color: rgba(200, 150, 55, 0.45);
+}
+.ci-diseno-card:hover {
+    border-color: #06381c;
+    transform: translateY(-2px);
+}
+.ci-diseno-card.ci-diseno-activo {
+    border-color: #d4a238;
+    background-color: #fefce8;
+    box-shadow: 0 0 0 3px rgba(6, 56, 28, 0.2), 0 8px 18px rgba(6, 56, 28, 0.22);
+}
+/* === PARCHE INVITACIONES 2027 END === */

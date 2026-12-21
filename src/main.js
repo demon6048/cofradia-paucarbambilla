@@ -117,3 +117,5 @@ import { iniciarPrograma2027 } from './modules/programa2027.js';
 iniciarPrograma2027();
 import { iniciarSeguridadAdmin } from './modules/securityGate.js';
 iniciarSeguridadAdmin();
+import { iniciarInvitaciones } from './modules/invitaciones.js';
+iniciarInvitaciones();

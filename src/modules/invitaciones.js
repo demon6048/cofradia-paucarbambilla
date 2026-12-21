@@ -1,0 +1,739 @@
+/**
+ * ============================================================================
+ * MÓDULO CREADOR DE INVITACIONES OFICIALES 2027 + BASE DE SEGUIDORES
+ * ============================================================================
+ */
+import {
+  collection,
+  addDoc,
+  onSnapshot,
+  deleteDoc,
+  doc,
+  query,
+  orderBy,
+} from 'firebase/firestore';
+import { db, auth } from '../config/firebaseConfig.js';
+import { APP_ID } from '../config/constants.js';
+import { mostrarMensaje, abrirModalConfirmar } from './securityGate.js';
+
+const DISENOS_INVITACION = [
+  {
+    id: 'caporales',
+    nombre: 'Caporales',
+    archivo: './img/invitaciones/Invitacion-Caporales.jpg',
+  },
+  {
+    id: 'danzantes',
+    nombre: 'Danzantes',
+    archivo: './img/invitaciones/Invitacion-Danzantes.jpg',
+  },
+  {
+    id: 'capilla',
+    nombre: 'Capilla',
+    archivo: './img/invitaciones/Invitacion-Capilla.jpg',
+  },
+];
+
+const PERSONAJES = [
+  'Caporal',
+  'Pampa',
+  'Corochano',
+  'Dama',
+  'Turco',
+  'Abanderado',
+  'Cargadora',
+  'Mayordomo',
+  'Junta Directiva',
+  'Devoto / Amigo',
+];
+
+const MENSAJES_ALEATORIOS = [
+  '🔔✨ ¡Hola {para}! Te hago llegar esta invitación especial de parte de {deParte} ({personaje}) para celebrar juntos nuestras Fiestas 2027 en honor al Niño Jesús de Paucarbambilla (13 al 16 de enero en Huánuco). ¡No faltes!',
+  '🎺💃 ¡Querido(a) {para}! Con mucha fe y alegría, {deParte} ({personaje}) te invita a vivir la magia de los Negritos de Huánuco junto a la Cofradía Niño Jesús de Paucarbambilla del 13 al 16 de enero de 2027. ¡Te esperamos!',
+  '✨👑 ¡{para}, ya se siente el sonido de las campanillas! {deParte} ({personaje}) te invita cordialmente a acompañarnos en nuestra Festividad 2027 — Niño Jesús de Paucarbambilla (del 13 al 16 de enero). ¡Tradición que une, fe que perdura!',
+  '🎆🔔 ¡Hola {para}! Será un honor contar con tu presencia en nuestras fiestas tradicionales 2027 (13 al 16 de enero). Recibe esta invitación con mucho cariño de {deParte} ({personaje}) y toda la Cofradía Niño Jesús de Paucarbambilla.',
+  '🌺🎺 ¡{para}! Que la bendición del Niño Jesús de Paucarbambilla ilumine tu hogar. {deParte} ({personaje}) te invita a compartir nuestra víspera (13 de enero) y días centrales (14, 15 y 16 de enero 2027). ¡A celebrar con fe!',
+  '💛💚 ¡Saludos, {para}! Te esperamos con los brazos abiertos en Paucarbambilla del 13 al 16 de enero para vivir nuestra gran Festividad 2027. Un abrazo festivo de parte de {deParte} ({personaje}).',
+];
+
+let disenoActivo = DISENOS_INVITACION[0];
+let mensajePlantillaIdx = Math.floor(Math.random() * MENSAJES_ALEATORIOS.length);
+let imagenesCache = new Map();
+let seguidoresLista = [];
+let ultimoRegistroFirma = '';
+
+const colSeguidores = () =>
+  collection(db, 'artifacts', APP_ID, 'public', 'data', 'seguidores_invitaciones');
+
+function resolverUrlImg(ruta) {
+  if (!ruta) return '';
+  const u = ruta.trim();
+  if (/^(https?:|blob:|data:)/i.test(u)) return u;
+  const rel = u.replace(/^(\.\/|\/)+/, '');
+  try {
+    return new URL(rel, window.location.href).href;
+  } catch {
+    return './' + rel;
+  }
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function cargarImagen(src) {
+  return new Promise((resolve) => {
+    const urlAbs = resolverUrlImg(src);
+    if (imagenesCache.has(urlAbs)) return resolve(imagenesCache.get(urlAbs));
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      imagenesCache.set(urlAbs, img);
+      resolve(img);
+    };
+    img.onerror = () => resolve(null);
+    img.src = urlAbs;
+  });
+}
+
+function obtenerValoresFormulario() {
+  const para = (document.getElementById('ci-para')?.value || '').trim();
+  const deParte = (document.getElementById('ci-departe')?.value || '').trim();
+  const personaje = (document.getElementById('ci-personaje')?.value || 'Devoto / Amigo').trim();
+  const telefono = (document.getElementById('ci-telefono')?.value || '').replace(/\D/g, '');
+  const estiloFuente = document.getElementById('ci-fuente')?.value || 'serif';
+  return { para, deParte, personaje, telefono, estiloFuente };
+}
+
+function armarMensajeWhatsApp() {
+  const { para, deParte, personaje } = obtenerValoresFormulario();
+  const tpl = MENSAJES_ALEATORIOS[mensajePlantillaIdx] || MENSAJES_ALEATORIOS[0];
+  const msg = tpl
+    .replace(/\{para\}/g, para || 'Amigo(a)')
+    .replace(/\{deParte\}/g, deParte || 'un miembro de la Cofradía')
+    .replace(/\{personaje\}/g, personaje || 'Cofradía NJDP');
+  return msg + '\n\n🌐 Programa y novedades: https://demon6048.github.io/cofradia-paucarbambilla/';
+}
+
+function sincronizarMensajeUI() {
+  const box = document.getElementById('ci-mensaje-preview');
+  if (box) box.value = armarMensajeWhatsApp();
+}
+
+function dividirEnLineas(ctx, texto, maxWidth) {
+  const palabras = texto.split(/\s+/).filter(Boolean);
+  if (palabras.length === 0) return [];
+  const lineas = [];
+  let actual = palabras[0];
+
+  for (let i = 1; i < palabras.length; i++) {
+    const prueba = actual + ' ' + palabras[i];
+    if (ctx.measureText(prueba).width <= maxWidth) {
+      actual = prueba;
+    } else {
+      lineas.push(actual);
+      actual = palabras[i];
+    }
+  }
+  lineas.push(actual);
+  return lineas;
+}
+
+export async function renderizarCanvasInvitacion() {
+  const canvas = document.getElementById('canvas-invitacion');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  if (document.fonts && document.fonts.ready) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // Continuar si fonts.ready falla
+    }
+  }
+
+  const W = 1080;
+  const H = 1920;
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width = W;
+    canvas.height = H;
+  }
+
+  const img = await cargarImagen(disenoActivo.archivo);
+  const aviso = document.getElementById('ci-aviso-imagen');
+
+  if (img) {
+    if (aviso) aviso.classList.add('hidden');
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(img, 0, 0, W, H);
+  } else {
+    // Fondo de respaldo elegante si aún no copió las 3 fotos a public/img/invitaciones/
+    if (aviso) aviso.classList.remove('hidden');
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#042613');
+    grad.addColorStop(0.5, '#073d20');
+    grad.addColorStop(1, '#02170b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#f6efe0';
+    ctx.strokeStyle = '#d4a238';
+    ctx.lineWidth = 8;
+    ctx.fillRect(W * 0.14, H * 0.425, W * 0.72, H * 0.095);
+    ctx.strokeRect(W * 0.14, H * 0.425, W * 0.72, H * 0.095);
+
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '700 44px "Cormorant SC", Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('NIÑO JESÚS DE PAUCARBAMBILLA', W / 2, H * 0.34);
+  }
+
+  const { para, deParte, personaje, estiloFuente } = obtenerValoresFormulario();
+  const textoNombre = para || 'Tu Invitado Especial';
+
+  // --------------------------------------------------------------------------
+  // 1. TEXTO PRINCIPAL DENTRO DE LA PLACA DORADA (Y = 42.8% a 51.8%, centro 47.3%)
+  // --------------------------------------------------------------------------
+  const plaqueCenterX = W * 0.5;
+  const plaqueCenterY = H * 0.473;
+  const maxTextWidth = W * 0.63;
+  const maxTextHeight = H * 0.072;
+
+  const fontFamily =
+    estiloFuente === 'caligrafia'
+      ? '"Great Vibes", Georgia, serif'
+      : '"Cormorant Garamond", "Almendra", Georgia, serif';
+  const fontWeight = estiloFuente === 'caligrafia' ? '400' : '700';
+
+  let fontSize = estiloFuente === 'caligrafia' ? 92 : 76;
+  const minFontSize = 36;
+  let lineas = [textoNombre];
+
+  while (fontSize >= minFontSize) {
+    ctx.font = fontWeight + ' ' + fontSize + 'px ' + fontFamily;
+    lineas = dividirEnLineas(ctx, textoNombre, maxTextWidth);
+    const lineHeight = fontSize * 1.12;
+    const totalH = lineas.length * lineHeight;
+    const maxLineW = Math.max(...lineas.map((l) => ctx.measureText(l).width), 0);
+    if (lineas.length <= 2 && totalH <= maxTextHeight && maxLineW <= maxTextWidth) {
+      break;
+    }
+    fontSize -= 2;
+  }
+
+  ctx.save();
+  ctx.font = fontWeight + ' ' + fontSize + 'px ' + fontFamily;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = para ? '#063218' : 'rgba(6, 50, 24, 0.38)';
+  ctx.shadowColor = 'rgba(212, 162, 56, 0.28)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 2;
+
+  const lineHeight = fontSize * 1.12;
+  const startY = plaqueCenterY - ((lineas.length - 1) * lineHeight) / 2;
+  lineas.forEach((linea, idx) => {
+    ctx.fillText(linea, plaqueCenterX, startY + idx * lineHeight);
+  });
+  ctx.restore();
+
+  // --------------------------------------------------------------------------
+  // 2. FIRMA SUTIL EN ORO DEBAJO DE "Tradición que une, fe que perdura" (Y = 78.6%)
+  // --------------------------------------------------------------------------
+  if (deParte) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '600 32px "Cormorant Garamond", Georgia, serif';
+    ctx.fillText('Con cariño de: ' + deParte, W / 2, H * 0.78);
+
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.88)';
+    ctx.font = '700 24px "Cormorant SC", Georgia, serif';
+    ctx.fillText('✦ ' + personaje.toUpperCase() + ' ✦', W / 2, H * 0.805);
+    ctx.restore();
+  }
+
+  sincronizarMensajeUI();
+}
+
+export function seleccionarDisenoInvitacion(disenoId) {
+  const encontrado = DISENOS_INVITACION.find((d) => d.id === disenoId);
+  if (!encontrado) return;
+  disenoActivo = encontrado;
+
+  document.querySelectorAll('.ci-diseno-card').forEach((card) => {
+    const activo = card.dataset.diseno === disenoId;
+    card.classList.toggle('ci-diseno-activo', activo);
+  });
+
+  renderizarCanvasInvitacion();
+}
+
+export function cambiarMensajeAleatorioInv() {
+  mensajePlantillaIdx = (mensajePlantillaIdx + 1) % MENSAJES_ALEATORIOS.length;
+  sincronizarMensajeUI();
+}
+
+async function registrarSeguidorEnFirebase() {
+  const { para, deParte, personaje, telefono } = obtenerValoresFormulario();
+
+  if (para.length < 2) {
+    mostrarMensaje('✍️ Escribe primero el nombre de la persona o familia a quien invitas.');
+    document.getElementById('ci-para')?.focus();
+    return false;
+  }
+  if (telefono.length < 9) {
+    mostrarMensaje('📱 Ingresa tu número de celular (9 dígitos) para descargar o enviar tu invitación.');
+    document.getElementById('ci-telefono')?.focus();
+    return false;
+  }
+
+  const firma = [para, deParte, personaje, telefono, disenoActivo.id].join('|');
+  if (firma === ultimoRegistroFirma) return true;
+
+  try {
+    if (db) {
+      await addDoc(colSeguidores(), {
+        para,
+        deParte: deParte || 'Sin especificar',
+        personaje,
+        telefono,
+        diseno: disenoActivo.nombre,
+        creadoEn: new Date().toISOString(),
+      });
+      ultimoRegistroFirma = firma;
+    }
+  } catch (err) {
+    console.warn('No se pudo guardar seguidor en Firebase:', err);
+  }
+  return true;
+}
+
+export async function descargarInvitacionHD() {
+  const ok = await registrarSeguidorEnFirebase();
+  if (!ok) return;
+
+  await renderizarCanvasInvitacion();
+  const canvas = document.getElementById('canvas-invitacion');
+  if (!canvas) return;
+
+  try {
+    const { para } = obtenerValoresFormulario();
+    const slug = (para || 'invitado')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = 'invitacion-njdp-2027-' + (slug || 'especial') + '.jpg';
+    a.click();
+    mostrarMensaje('🎉 ¡Tu invitación oficial 2027 se descargó en HD! Ya puedes enviarla a quien desees.');
+  } catch (err) {
+    console.error('Error exportando invitación:', err);
+    mostrarMensaje('⚠️ No se pudo generar la descarga. Verifica que las imágenes estén en public/img/invitaciones/.');
+  }
+}
+
+export async function compartirInvitacionWhatsApp() {
+  const ok = await registrarSeguidorEnFirebase();
+  if (!ok) return;
+
+  await renderizarCanvasInvitacion();
+  const canvas = document.getElementById('canvas-invitacion');
+  const mensajeFinal =
+    (document.getElementById('ci-mensaje-preview')?.value || '').trim() || armarMensajeWhatsApp();
+
+  // En celulares modernos intenta compartir la imagen + texto directamente con Web Share API
+  if (canvas && navigator.share && navigator.canShare) {
+    try {
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+      if (blob) {
+        const file = new File([blob], 'invitacion-njdp-2027.jpg', { type: 'image/jpeg' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: 'Invitación Oficial 2027 — Niño Jesús de Paucarbambilla',
+            text: mensajeFinal,
+            files: [file],
+          });
+          return;
+        }
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+
+  // En PC (o navegadores sin Web Share de archivos): descarga la imagen y abre WhatsApp con el mensaje
+  if (canvas) {
+    try {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/jpeg', 0.93);
+      a.download = 'invitacion-njdp-2027.jpg';
+      a.click();
+    } catch {
+      // Continuar a WhatsApp aunque no descargue
+    }
+  }
+
+  window.open('https://wa.me/?text=' + encodeURIComponent(mensajeFinal), '_blank');
+  mostrarMensaje('💬 Se descargó tu tarjeta y se abrió WhatsApp. ¡Solo adjunta la imagen en el chat y envíala!');
+}
+
+// ============================================================================
+// REEMPLAZAR LINK EXTERNO EN NAV + INYECTAR SECCIÓN #crear-invitacion
+// ============================================================================
+function reemplazarLinkNavInvitaciones() {
+  const nav = document.querySelector('nav');
+  if (!nav || document.getElementById('btn-nav-invitaciones')) return;
+
+  const linkAntiguo = Array.from(nav.querySelectorAll('a')).find(
+    (a) =>
+      (a.href || '').toLowerCase().includes('invitaciones') ||
+      (a.textContent || '').toLowerCase().includes('invitación') ||
+      (a.textContent || '').toLowerCase().includes('invitacion')
+  );
+
+  const btn = document.createElement('button');
+  btn.id = 'btn-nav-invitaciones';
+  btn.type = 'button';
+  btn.className =
+    'btn-nav letra-nav letra-titulo tracking-widest text-[10px] md:text-sm uppercase transition-all duration-300 text-emerald-100 hover:text-white hover-brillo z-10';
+  btn.innerHTML = '💌 Crear Invitación';
+  btn.onclick = () => {
+    if (typeof window.cambiarSeccion === 'function') {
+      window.cambiarSeccion('crear-invitacion', btn);
+    }
+    setTimeout(() => renderizarCanvasInvitacion(), 120);
+  };
+
+  if (linkAntiguo && linkAntiguo.parentNode) {
+    linkAntiguo.parentNode.replaceChild(btn, linkAntiguo);
+  } else {
+    const btnAdmin = document.getElementById('btn-admin-nav');
+    if (btnAdmin && btnAdmin.parentNode) {
+      btnAdmin.parentNode.insertBefore(btn, btnAdmin);
+    } else {
+      nav.appendChild(btn);
+    }
+  }
+}
+
+function inyectarSeccionCreadorInvitaciones() {
+  if (document.getElementById('crear-invitacion')) return;
+  const pergamino = document.querySelector('.fondo-pergamino');
+  if (!pergamino) return;
+
+  const thumbsHtml = DISENOS_INVITACION.map((d, idx) => {
+    return (
+      '<button type="button" data-diseno="' +
+      d.id +
+      '" onclick="window.seleccionarDisenoInvitacion(\'' +
+      d.id +
+      '\')" class="ci-diseno-card ' +
+      (idx === 0 ? 'ci-diseno-activo' : '') +
+      ' group flex flex-col items-center p-1.5 rounded-xl border-2 bg-white/85 transition cursor-pointer">' +
+      '<div class="w-full aspect-[9/16] rounded-lg overflow-hidden bg-[#042613] mb-1.5 relative">' +
+      '<img src="' +
+      resolverUrlImg(d.archivo) +
+      '" alt="' +
+      escapeHtml(d.nombre) +
+      '" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.style.opacity=0.15" />' +
+      '</div>' +
+      '<span class="text-[11px] font-black text-[#06381c] uppercase tracking-wide">' +
+      escapeHtml(d.nombre) +
+      '</span>' +
+      '</button>'
+    );
+  }).join('');
+
+  const opcionesPersonaje = PERSONAJES.map(
+    (p) => '<option value="' + escapeHtml(p) + '">' + escapeHtml(p) + '</option>'
+  ).join('');
+
+  const sec = document.createElement('div');
+  sec.id = 'crear-invitacion';
+  sec.className = 'seccion-contenido seccion-oculta aparecer w-full';
+  sec.innerHTML = `
+    <div class="text-center mb-6 relative z-20 flex flex-col items-center">
+      <div class="prog-titulo-ovalo inline-flex flex-col items-center justify-center px-8 py-4 sm:px-12 sm:py-5 mb-2">
+        <p class="text-[10px] sm:text-xs uppercase tracking-[0.28em] font-bold text-emerald-800 mb-1">✦ Fiestas 2027 · Del 13 al 16 de Enero ✦</p>
+        <h2 class="letra-titulo text-2xl sm:text-3xl md:text-4xl text-[#06381c] font-black leading-tight">Crear Invitación Oficial</h2>
+        <div class="h-0.5 w-24 bg-gradient-to-r from-transparent via-[#c89637] to-transparent mx-auto rounded mt-2"></div>
+      </div>
+      <p class="letra-texto text-sm sm:text-base text-emerald-950/90 max-w-2xl">
+        Elige tu diseño favorito, escribe a quién invitas y compártela al instante por WhatsApp o descárgala en alta definición.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start relative z-20">
+      <!-- COLUMNA IZQUIERDA: FORMULARIO -->
+      <div class="lg:col-span-7 bg-white/85 rounded-2xl p-5 md:p-6 border-2 border-[#c89637]/60 shadow-md space-y-4 text-left">
+        <div>
+          <label class="block text-xs font-black uppercase tracking-wider text-[#06381c] mb-2">1. Elige el diseño de tu tarjeta:</label>
+          <div class="grid grid-cols-3 gap-2.5">${thumbsHtml}</div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-black uppercase tracking-wider text-[#06381c] mb-1">2. ¿A quién invitas? (Aparece en la tarjeta) *</label>
+            <input type="text" id="ci-para" maxlength="48" oninput="window.renderizarCanvasInvitacion()" placeholder="Ej: Familia Mendoza / Carlos y Sra." class="w-full px-3.5 py-2.5 rounded-lg border-2 border-emerald-700/40 bg-white text-[#06381c] font-bold text-sm focus:outline-none focus:border-[#06381c]" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-black uppercase tracking-wider text-[#06381c] mb-1">3. De parte de (Tu nombre):</label>
+            <input type="text" id="ci-departe" maxlength="36" oninput="window.renderizarCanvasInvitacion()" placeholder="Ej: Juan Pérez" class="w-full px-3.5 py-2.5 rounded-lg border border-emerald-700/35 bg-white text-[#06381c] font-semibold text-sm focus:outline-none focus:border-[#06381c]" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-black uppercase tracking-wider text-[#06381c] mb-1">4. Tu personaje / rol:</label>
+            <select id="ci-personaje" onchange="window.renderizarCanvasInvitacion()" class="w-full px-3 py-2.5 rounded-lg border border-emerald-700/35 bg-white text-[#06381c] font-semibold text-sm focus:outline-none focus:border-[#06381c]">
+              ${opcionesPersonaje}
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-black uppercase tracking-wider text-[#06381c] mb-1">5. Tu celular (WhatsApp) *</label>
+            <input type="tel" id="ci-telefono" maxlength="15" placeholder="Ej: 987654321" class="w-full px-3.5 py-2.5 rounded-lg border-2 border-amber-500/70 bg-amber-50/40 text-[#06381c] font-bold text-sm focus:outline-none focus:border-[#06381c]" />
+            <p class="text-[10px] text-emerald-900/75 mt-1">Te avisaremos de sorteos y actividades oficiales.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-black uppercase tracking-wider text-[#06381c] mb-1">Estilo de letra en la tarjeta:</label>
+            <select id="ci-fuente" onchange="window.renderizarCanvasInvitacion()" class="w-full px-3 py-2.5 rounded-lg border border-emerald-700/35 bg-white text-[#06381c] font-semibold text-sm focus:outline-none focus:border-[#06381c]">
+              <option value="serif">Virreinal Elegante (Clásica)</option>
+              <option value="caligrafia">Caligrafía Festiva (Cursiva)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-[#c89637]/30">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label class="text-xs font-black uppercase tracking-wider text-[#06381c]">6. Mensaje festivo para WhatsApp:</label>
+            <button type="button" onclick="window.cambiarMensajeAleatorioInv()" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 cursor-pointer transition">
+              🎲 Cambiar mensaje
+            </button>
+          </div>
+          <textarea id="ci-mensaje-preview" rows="3" class="w-full p-2.5 rounded-lg border border-emerald-700/30 bg-emerald-50/40 text-xs text-[#06381c] leading-relaxed"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="window.descargarInvitacionHD()" class="inv-btn-dorado text-[#042613] font-black text-xs uppercase tracking-wider py-3.5 px-4 rounded-xl shadow-md hover:brightness-105 active:scale-95 transition cursor-pointer flex items-center justify-center gap-2">
+            <span>⬇️</span> Descargar Imagen HD
+          </button>
+          <button type="button" onclick="window.compartirInvitacionWhatsApp()" class="bg-green-700 hover:bg-green-600 text-white font-black text-xs uppercase tracking-wider py-3.5 px-4 rounded-xl shadow-md active:scale-95 transition cursor-pointer flex items-center justify-center gap-2">
+            <span>💬</span> Enviar por WhatsApp
+          </button>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA: VISTA PREVIA EN VIVO -->
+      <div class="lg:col-span-5 flex flex-col items-center">
+        <div class="w-full max-w-[340px] rounded-2xl p-2 bg-gradient-to-b from-[#d4a238] via-[#06381c] to-[#d4a238] shadow-[0_18px_40px_rgba(0,0,0,0.45)]">
+          <canvas id="canvas-invitacion" width="1080" height="1920" class="w-full h-auto rounded-xl block bg-[#042613]"></canvas>
+        </div>
+        <p id="ci-aviso-imagen" class="hidden mt-3 text-xs text-center bg-amber-100 text-amber-950 border border-amber-400 rounded-lg px-3 py-2 max-w-[340px]">
+          ⚠️ Copia tus 3 imágenes (<code>Invitacion-Caporales.jpg</code>, <code>Invitacion-Danzantes.jpg</code>, <code>Invitacion-Capilla.jpg</code>) en <b>public/img/invitaciones/</b> para verlas aquí.
+        </p>
+        <p class="text-[11px] text-emerald-900/80 font-semibold mt-2 text-center">
+          ✨ Vista previa en tiempo real (formato vertical ideal para WhatsApp y Estados).
+        </p>
+      </div>
+    </div>
+  `;
+
+  pergamino.appendChild(sec);
+  renderizarCanvasInvitacion();
+}
+
+// ============================================================================
+// PANEL ADMIN: BASE DE SEGUIDORES QUE CREARON INVITACIONES
+// ============================================================================
+function inyectarTabAdminSeguidores() {
+  const selector = document.getElementById('admin-selector');
+  if (!selector || document.getElementById('admin-seguidores-inv')) return;
+
+  const opt = document.createElement('option');
+  opt.value = 'admin-seguidores-inv';
+  opt.className = 'bg-teal-100 font-bold';
+  opt.innerText = '📲 Seguidores (Creador de Invitaciones)';
+  selector.appendChild(opt);
+
+  const tab = document.createElement('div');
+  tab.id = 'admin-seguidores-inv';
+  tab.className = 'admin-tab hidden space-y-3 text-left';
+  tab.innerHTML = `
+    <div class="p-3.5 rounded-xl bg-teal-50 border-2 border-teal-700">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+        <h4 class="font-bold text-teal-950 text-sm uppercase">📲 Base de Datos de Seguidores (Invitaciones)</h4>
+        <div class="flex gap-2 items-center">
+          <span id="adm-seg-contador" class="text-xs font-black bg-teal-800 text-white px-2.5 py-1 rounded-full">0 números</span>
+          <button type="button" onclick="window.exportarSeguidoresCSV()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow cursor-pointer">
+            📥 Descargar Excel (CSV)
+          </button>
+        </div>
+      </div>
+      <p class="text-xs text-teal-900">
+        Cada persona que crea una invitación deja aquí su número de celular para invitarla a sorteos, actividades y eventos de la Cofradía.
+      </p>
+    </div>
+
+    <div id="lista-admin-seguidores" class="space-y-2 max-h-96 overflow-y-auto bg-gray-100 p-2.5 border rounded shadow-inner">
+      <p class="text-center text-gray-500 text-sm py-4">Cargando base de seguidores...</p>
+    </div>
+  `;
+
+  const contenedorTabs =
+    selector.parentElement?.parentElement ||
+    selector.closest('.bg-gray-200') ||
+    document.getElementById('panel');
+  if (contenedorTabs) contenedorTabs.appendChild(tab);
+}
+
+function renderizarListaSeguidoresAdmin() {
+  const caja = document.getElementById('lista-admin-seguidores');
+  const badge = document.getElementById('adm-seg-contador');
+  if (!caja) return;
+
+  if (badge) badge.innerText = seguidoresLista.length + ' registrados';
+
+  if (seguidoresLista.length === 0) {
+    caja.innerHTML =
+      '<p class="text-center text-gray-500 text-sm py-4">Aún nadie ha generado invitaciones desde el creador.</p>';
+    return;
+  }
+
+  caja.innerHTML = seguidoresLista
+    .map((item) => {
+      const fechaStr = item.creadoEn
+        ? new Date(item.creadoEn).toLocaleDateString('es-PE', {
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : '';
+      const telWa = (item.telefono || '').startsWith('51')
+        ? item.telefono
+        : '51' + (item.telefono || '');
+      const nombreMostrar = item.deParte && item.deParte !== 'Sin especificar' ? item.deParte : item.para;
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-teal-200 shadow-sm">
+          <div class="min-w-0 space-y-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-bold text-sm text-[#06381c]">${escapeHtml(nombreMostrar)}</span>
+              <button type="button" onclick="window.copiarTextoRapido && window.copiarTextoRapido(decodeURIComponent('${encodeURIComponent(nombreMostrar || '')}'), this)" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 cursor-pointer">📋 Copiar</button>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-900">${escapeHtml(item.personaje || 'Devoto')}</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap text-xs text-gray-600">
+              <span>📱 ${escapeHtml(item.telefono)}</span>
+              <button type="button" onclick="window.copiarTextoRapido && window.copiarTextoRapido(decodeURIComponent('${encodeURIComponent(item.telefono || '')}'), this)" class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300 cursor-pointer">📋 Copiar</button>
+              <span class="text-gray-500">· Invitó a: <b>${escapeHtml(item.para)}</b> (${escapeHtml(item.diseno || '')})</span>
+              ${fechaStr ? '<span class="text-gray-400">· ' + fechaStr + '</span>' : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <a href="https://wa.me/${telWa}" target="_blank" rel="noopener noreferrer" class="bg-green-600 hover:bg-green-500 text-white text-xs font-bold px-2.5 py-1.5 rounded shadow">💬 WhatsApp</a>
+            <button type="button" onclick="window.eliminarSeguidorInv('${item.id}')" class="bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold px-2 py-1.5 rounded cursor-pointer" title="Borrar">🗑️</button>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+export function eliminarSeguidorInv(id) {
+  abrirModalConfirmar('¿Deseas eliminar este registro de seguidores?', async () => {
+    try {
+      if (db && auth?.currentUser) {
+        await deleteDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'seguidores_invitaciones', id));
+        mostrarMensaje('🗑️ Registro eliminado.');
+      }
+    } catch (e) {
+      console.error(e);
+      mostrarMensaje('❌ No se pudo eliminar.');
+    }
+  });
+}
+
+export function exportarSeguidoresCSV() {
+  if (seguidoresLista.length === 0) {
+    return mostrarMensaje('Aún no hay seguidores registrados para exportar.');
+  }
+  const filas = [
+    ['De Parte (Usuario)', 'Celular', 'Personaje', 'Invito A', 'Diseno', 'Fecha'],
+    ...seguidoresLista.map((i) => [
+      '"' + (i.deParte || '').replace(/"/g, '""') + '"',
+      '"' + (i.telefono || '') + '"',
+      '"' + (i.personaje || '').replace(/"/g, '""') + '"',
+      '"' + (i.para || '').replace(/"/g, '""') + '"',
+      '"' + (i.diseno || '').replace(/"/g, '""') + '"',
+      '"' + (i.creadoEn || '') + '"',
+    ]),
+  ];
+  const csv = '\uFEFF' + filas.map((f) => f.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'seguidores-invitaciones-2027.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function suscribirSeguidoresFirebase() {
+  if (!db) return;
+  try {
+    const q = query(colSeguidores(), orderBy('creadoEn', 'desc'));
+    onSnapshot(
+      q,
+      (snap) => {
+        seguidoresLista = [];
+        snap.forEach((d) => seguidoresLista.push({ id: d.id, ...d.data() }));
+        renderizarListaSeguidoresAdmin();
+      },
+      () => {
+        onSnapshot(colSeguidores(), (snap) => {
+          seguidoresLista = [];
+          snap.forEach((d) => seguidoresLista.push({ id: d.id, ...d.data() }));
+          seguidoresLista.sort((a, b) => (b.creadoEn || '').localeCompare(a.creadoEn || ''));
+          renderizarListaSeguidoresAdmin();
+        });
+      }
+    );
+  } catch (e) {
+    console.warn('Listener seguidores_invitaciones en espera:', e);
+  }
+}
+
+export function iniciarInvitaciones() {
+  Object.assign(window, {
+    renderizarCanvasInvitacion,
+    seleccionarDisenoInvitacion,
+    cambiarMensajeAleatorioInv,
+    descargarInvitacionHD,
+    compartirInvitacionWhatsApp,
+    eliminarSeguidorInv,
+    exportarSeguidoresCSV,
+  });
+
+  reemplazarLinkNavInvitaciones();
+  inyectarSeccionCreadorInvitaciones();
+  inyectarTabAdminSeguidores();
+  suscribirSeguidoresFirebase();
+}
