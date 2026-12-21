@@ -9,6 +9,7 @@ import {
   onSnapshot,
   deleteDoc,
   doc,
+  setDoc,
   query,
   orderBy,
 } from 'firebase/firestore';
@@ -16,23 +17,26 @@ import { db, auth } from '../config/firebaseConfig.js';
 import { APP_ID } from '../config/constants.js';
 import { mostrarMensaje, abrirModalConfirmar } from './securityGate.js';
 
-const DISENOS_INVITACION = [
+const DISENOS_DEFAULT = [
   {
     id: 'caporales',
     nombre: 'Caporales',
-    archivo: './img/invitaciones/Invitacion-Caporales.jpg',
+    archivo: './img/invitaciones/Invitacion-Caporales.png',
   },
   {
     id: 'danzantes',
     nombre: 'Danzantes',
-    archivo: './img/invitaciones/Invitacion-Danzantes.jpg',
+    archivo: './img/invitaciones/Invitacion-Danzantes.png',
   },
   {
     id: 'capilla',
     nombre: 'Capilla',
-    archivo: './img/invitaciones/Invitacion-Capilla.jpg',
+    archivo: './img/invitaciones/Invitacion-Capilla.png',
   },
 ];
+
+let disenosInvitacion = DISENOS_DEFAULT.map((d) => ({ ...d }));
+let placaYPct = 47.3;
 
 const PERSONAJES = [
   'Caporal',
@@ -56,7 +60,7 @@ const MENSAJES_ALEATORIOS = [
   '💛💚 ¡Saludos, {para}! Te esperamos con los brazos abiertos en Paucarbambilla del 13 al 16 de enero para vivir nuestra gran Festividad 2027. Un abrazo festivo de parte de {deParte} ({personaje}).',
 ];
 
-let disenoActivo = DISENOS_INVITACION[0];
+let disenoActivo = disenosInvitacion[0];
 let mensajePlantillaIdx = Math.floor(Math.random() * MENSAJES_ALEATORIOS.length);
 let imagenesCache = new Map();
 let seguidoresLista = [];
@@ -64,10 +68,14 @@ let ultimoRegistroFirma = '';
 
 const colSeguidores = () =>
   collection(db, 'artifacts', APP_ID, 'public', 'data', 'seguidores_invitaciones');
+const docConfigDisenos = () =>
+  doc(db, 'artifacts', APP_ID, 'public', 'data', 'config', 'invitaciones_disenos');
 
 function resolverUrlImg(ruta) {
   if (!ruta) return '';
-  const u = ruta.trim();
+  let u = ruta.trim();
+  const matchImgur = u.match(/^https?:\/\/(?:www\.)?imgur\.com\/([a-zA-Z0-9]+)(?:\/?$)/i);
+  if (matchImgur) u = 'https://i.imgur.com/' + matchImgur[1] + '.jpg';
   if (/^(https?:|blob:|data:)/i.test(u)) return u;
   const rel = u.replace(/^(\.\/|\/)+/, '');
   try {
@@ -89,15 +97,27 @@ function escapeHtml(str) {
 function cargarImagen(src) {
   return new Promise((resolve) => {
     const urlAbs = resolverUrlImg(src);
+    if (!urlAbs) return resolve(null);
     if (imagenesCache.has(urlAbs)) return resolve(imagenesCache.get(urlAbs));
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      imagenesCache.set(urlAbs, img);
-      resolve(img);
+
+    const intentar = (conCors) => {
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      if (conCors) img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        imagenesCache.set(urlAbs, img);
+        resolve(img);
+      };
+      img.onerror = () => {
+        if (conCors) {
+          intentar(false);
+        } else {
+          resolve(null);
+        }
+      };
+      img.src = urlAbs;
     };
-    img.onerror = () => resolve(null);
-    img.src = urlAbs;
+    intentar(true);
   });
 }
 
@@ -198,10 +218,10 @@ export async function renderizarCanvasInvitacion() {
   const textoNombre = para || 'Tu Invitado Especial';
 
   // --------------------------------------------------------------------------
-  // 1. TEXTO PRINCIPAL DENTRO DE LA PLACA DORADA (Y = 42.8% a 51.8%, centro 47.3%)
+  // 1. TEXTO PRINCIPAL DENTRO DE LA PLACA DORADA (Y configurable, por defecto 47.3%)
   // --------------------------------------------------------------------------
   const plaqueCenterX = W * 0.5;
-  const plaqueCenterY = H * 0.473;
+  const plaqueCenterY = H * (Number(placaYPct || 47.3) / 100);
   const maxTextWidth = W * 0.63;
   const maxTextHeight = H * 0.072;
 
@@ -268,7 +288,7 @@ export async function renderizarCanvasInvitacion() {
 }
 
 export function seleccionarDisenoInvitacion(disenoId) {
-  const encontrado = DISENOS_INVITACION.find((d) => d.id === disenoId);
+  const encontrado = disenosInvitacion.find((d) => d.id === disenoId);
   if (!encontrado) return;
   disenoActivo = encontrado;
 
@@ -278,6 +298,16 @@ export function seleccionarDisenoInvitacion(disenoId) {
   });
 
   renderizarCanvasInvitacion();
+}
+
+function refrescarMiniaturasDisenos() {
+  disenosInvitacion.forEach((d) => {
+    const imgEl = document.querySelector('.ci-diseno-card[data-diseno="' + d.id + '"] img');
+    if (imgEl) {
+      imgEl.style.opacity = '1';
+      imgEl.src = resolverUrlImg(d.archivo);
+    }
+  });
 }
 
 export function cambiarMensajeAleatorioInv() {
@@ -418,6 +448,11 @@ function reemplazarLinkNavInvitaciones() {
     if (typeof window.cambiarSeccion === 'function') {
       window.cambiarSeccion('crear-invitacion', btn);
     }
+    try {
+      window.history.replaceState(null, '', '#crear-invitacion');
+    } catch {
+      // Ignorar si el navegador restringe history
+    }
     setTimeout(() => renderizarCanvasInvitacion(), 120);
   };
 
@@ -438,7 +473,7 @@ function inyectarSeccionCreadorInvitaciones() {
   const pergamino = document.querySelector('.fondo-pergamino');
   if (!pergamino) return;
 
-  const thumbsHtml = DISENOS_INVITACION.map((d, idx) => {
+  const thumbsHtml = disenosInvitacion.map((d, idx) => {
     return (
       '<button type="button" data-diseno="' +
       d.id +
@@ -448,7 +483,7 @@ function inyectarSeccionCreadorInvitaciones() {
       (idx === 0 ? 'ci-diseno-activo' : '') +
       ' group flex flex-col items-center p-1.5 rounded-xl border-2 bg-white/85 transition cursor-pointer">' +
       '<div class="w-full aspect-[9/16] rounded-lg overflow-hidden bg-[#042613] mb-1.5 relative">' +
-      '<img src="' +
+      '<img referrerpolicy="no-referrer" src="' +
       resolverUrlImg(d.archivo) +
       '" alt="' +
       escapeHtml(d.nombre) +
@@ -570,13 +605,54 @@ function inyectarTabAdminSeguidores() {
   const opt = document.createElement('option');
   opt.value = 'admin-seguidores-inv';
   opt.className = 'bg-teal-100 font-bold';
-  opt.innerText = '📲 Seguidores (Creador de Invitaciones)';
+  opt.innerText = '📲 Seguidores y Plantillas (Invitaciones)';
   selector.appendChild(opt);
+
+  const linkDirecto = window.location.origin + window.location.pathname + '#crear-invitacion';
 
   const tab = document.createElement('div');
   tab.id = 'admin-seguidores-inv';
-  tab.className = 'admin-tab hidden space-y-3 text-left';
+  tab.className = 'admin-tab hidden space-y-4 text-left';
   tab.innerHTML = `
+    <!-- CONFIGURADOR DE LAS 3 PLANTILLAS DE INVITACIÓN -->
+    <div class="p-3.5 rounded-xl bg-amber-50 border-2 border-amber-600 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h4 class="font-bold text-amber-950 text-sm uppercase">🎨 Plantillas de Invitación (3 Diseños)</h4>
+        <button type="button" onclick="window.copiarTextoRapido && window.copiarTextoRapido('${linkDirecto}', this)" class="bg-emerald-800 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-full cursor-pointer">
+          🔗 Copiar link directo
+        </button>
+      </div>
+      <p class="text-[11px] text-amber-900">
+        Puedes usar tus rutas locales (<code>./img/invitaciones/...</code>) o pegar enlaces directos de <b>Imgur</b>. Se actualiza en vivo.
+      </p>
+      <div class="space-y-2">
+        <div>
+          <label class="block text-[11px] font-bold text-amber-950">1. Diseño Caporales (URL o ruta):</label>
+          <input type="text" id="adm-ci-url-caporales" value="${escapeHtml(disenosInvitacion[0].archivo)}" class="w-full p-1.5 border border-amber-400 rounded text-xs bg-white text-black" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-amber-950">2. Diseño Danzantes (URL o ruta):</label>
+          <input type="text" id="adm-ci-url-danzantes" value="${escapeHtml(disenosInvitacion[1].archivo)}" class="w-full p-1.5 border border-amber-400 rounded text-xs bg-white text-black" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-amber-950">3. Diseño Capilla (URL o ruta):</label>
+          <input type="text" id="adm-ci-url-capilla" value="${escapeHtml(disenosInvitacion[2].archivo)}" class="w-full p-1.5 border border-amber-400 rounded text-xs bg-white text-black" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-amber-950">Altura del nombre en la placa: <span id="adm-ci-placay-val">${placaYPct}%</span></label>
+          <input type="range" id="adm-ci-placay" min="40" max="55" step="0.1" value="${placaYPct}" oninput="document.getElementById('adm-ci-placay-val').innerText=this.value+'%'; window.previsualizarPlacaYInv(this.value)" class="w-full accent-amber-700" />
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" onclick="window.guardarDisenosInvitacionAdmin()" class="flex-1 bg-amber-700 hover:bg-amber-600 text-white font-bold text-xs uppercase py-2 px-3 rounded shadow cursor-pointer">
+          💾 Guardar Plantillas en Vivo
+        </button>
+        <button type="button" onclick="window.restaurarDisenosInvitacionAdmin()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold text-xs uppercase py-2 px-3 rounded cursor-pointer">
+          ↺ Restaurar
+        </button>
+      </div>
+    </div>
+
     <div class="p-3.5 rounded-xl bg-teal-50 border-2 border-teal-700">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
         <h4 class="font-bold text-teal-950 text-sm uppercase">📲 Base de Datos de Seguidores (Invitaciones)</h4>
@@ -602,6 +678,59 @@ function inyectarTabAdminSeguidores() {
     selector.closest('.bg-gray-200') ||
     document.getElementById('panel');
   if (contenedorTabs) contenedorTabs.appendChild(tab);
+}
+
+export function previsualizarPlacaYInv(val) {
+  placaYPct = Number(val) || 47.3;
+  renderizarCanvasInvitacion();
+}
+
+export async function guardarDisenosInvitacionAdmin() {
+  const u1 = (document.getElementById('adm-ci-url-caporales')?.value || '').trim() || DISENOS_DEFAULT[0].archivo;
+  const u2 = (document.getElementById('adm-ci-url-danzantes')?.value || '').trim() || DISENOS_DEFAULT[1].archivo;
+  const u3 = (document.getElementById('adm-ci-url-capilla')?.value || '').trim() || DISENOS_DEFAULT[2].archivo;
+  const py = Number(document.getElementById('adm-ci-placay')?.value) || 47.3;
+
+  disenosInvitacion[0].archivo = u1;
+  disenosInvitacion[1].archivo = u2;
+  disenosInvitacion[2].archivo = u3;
+  placaYPct = py;
+  imagenesCache.clear();
+  refrescarMiniaturasDisenos();
+  renderizarCanvasInvitacion();
+
+  try {
+    if (db && auth?.currentUser) {
+      await setDoc(docConfigDisenos(), {
+        caporales: u1,
+        danzantes: u2,
+        capilla: u3,
+        placaYPct: py,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    mostrarMensaje('✅ Plantillas de invitación guardadas y aplicadas en vivo.');
+  } catch (e) {
+    console.error(e);
+    mostrarMensaje('⚠️ Aplicadas localmente, pero no se pudo guardar en Firebase.');
+  }
+}
+
+export async function restaurarDisenosInvitacionAdmin() {
+  disenosInvitacion = DISENOS_DEFAULT.map((d) => ({ ...d }));
+  disenoActivo = disenosInvitacion[0];
+  placaYPct = 47.3;
+  const e1 = document.getElementById('adm-ci-url-caporales');
+  const e2 = document.getElementById('adm-ci-url-danzantes');
+  const e3 = document.getElementById('adm-ci-url-capilla');
+  const ep = document.getElementById('adm-ci-placay');
+  const epv = document.getElementById('adm-ci-placay-val');
+  if (e1) e1.value = disenosInvitacion[0].archivo;
+  if (e2) e2.value = disenosInvitacion[1].archivo;
+  if (e3) e3.value = disenosInvitacion[2].archivo;
+  if (ep) ep.value = '47.3';
+  if (epv) epv.innerText = '47.3%';
+  await guardarDisenosInvitacionAdmin();
 }
 
 function renderizarListaSeguidoresAdmin() {
@@ -699,6 +828,31 @@ export function exportarSeguidoresCSV() {
 function suscribirSeguidoresFirebase() {
   if (!db) return;
   try {
+    onSnapshot(docConfigDisenos(), (snap) => {
+      if (snap.exists()) {
+        const d = snap.data();
+        if (d.caporales) disenosInvitacion[0].archivo = d.caporales;
+        if (d.danzantes) disenosInvitacion[1].archivo = d.danzantes;
+        if (d.capilla) disenosInvitacion[2].archivo = d.capilla;
+        if (typeof d.placaYPct === 'number') placaYPct = d.placaYPct;
+
+        const e1 = document.getElementById('adm-ci-url-caporales');
+        const e2 = document.getElementById('adm-ci-url-danzantes');
+        const e3 = document.getElementById('adm-ci-url-capilla');
+        const ep = document.getElementById('adm-ci-placay');
+        const epv = document.getElementById('adm-ci-placay-val');
+        if (e1) e1.value = disenosInvitacion[0].archivo;
+        if (e2) e2.value = disenosInvitacion[1].archivo;
+        if (e3) e3.value = disenosInvitacion[2].archivo;
+        if (ep) ep.value = String(placaYPct);
+        if (epv) epv.innerText = placaYPct + '%';
+
+        imagenesCache.clear();
+        refrescarMiniaturasDisenos();
+        renderizarCanvasInvitacion();
+      }
+    });
+
     const q = query(colSeguidores(), orderBy('creadoEn', 'desc'));
     onSnapshot(
       q,
@@ -730,10 +884,27 @@ export function iniciarInvitaciones() {
     compartirInvitacionWhatsApp,
     eliminarSeguidorInv,
     exportarSeguidoresCSV,
+    previsualizarPlacaYInv,
+    guardarDisenosInvitacionAdmin,
+    restaurarDisenosInvitacionAdmin,
   });
 
   reemplazarLinkNavInvitaciones();
   inyectarSeccionCreadorInvitaciones();
   inyectarTabAdminSeguidores();
   suscribirSeguidoresFirebase();
+
+  // Abrir automáticamente si el usuario entra con #crear-invitacion
+  const abrirSiCorresponde = () => {
+    const hash = (window.location.hash || '').toLowerCase();
+    if (hash === '#crear-invitacion' || hash === '#invitaciones') {
+      const btn = document.getElementById('btn-nav-invitaciones');
+      if (typeof window.cambiarSeccion === 'function') {
+        window.cambiarSeccion('crear-invitacion', btn);
+      }
+      setTimeout(() => renderizarCanvasInvitacion(), 180);
+    }
+  };
+  setTimeout(abrirSiCorresponde, 220);
+  window.addEventListener('hashchange', abrirSiCorresponde);
 }
