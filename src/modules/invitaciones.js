@@ -453,10 +453,10 @@ async function registrarSeguidorEnFirebase() {
     document.getElementById('ci-para')?.focus();
     return false;
   }
+
+  // El celular es opcional en el creador: si no ingresa número, igual permite descargar/enviar
   if (telefono.length < 9) {
-    mostrarMensaje('📱 Ingresa tu número de celular (9 dígitos) para descargar o enviar tu invitación.');
-    document.getElementById('ci-telefono')?.focus();
-    return false;
+    return true;
   }
 
   const firma = [para, deParte, personaje, telefono, disenoActivo.id].join('|');
@@ -559,17 +559,19 @@ export async function compartirInvitacionWhatsApp() {
 // ============================================================================
 function obtenerClaseNavBase(nav) {
   const ref = Array.from(nav.querySelectorAll('button.btn-nav')).find((b) => {
-    const t = (b.textContent || '').toLowerCase();
-    return t.includes('historia') || t.includes('mayordom') || t.includes('cuadrilla');
+    const t = (b.textContent || '').trim().toLowerCase();
+    return t === 'historia' || t.includes('mayordom') || t.includes('cuadrilla');
   });
   if (ref) {
     return ref.className
       .replace(/\bboton-nav-activo\b/g, '')
       .replace(/\btext-\[#ffe066\]\b/g, '')
+      .replace(/\btext-\[#fde68a\]\b/g, '')
+      .replace(/\bletra-titulo\b/g, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
-  return 'btn-nav letra-nav letra-titulo tracking-widest text-[10px] md:text-sm uppercase transition-all duration-300 text-emerald-100 hover:text-white hover-brillo z-10';
+  return 'btn-nav letra-nav tracking-widest text-[10px] md:text-sm uppercase transition-all duration-300 text-emerald-100 hover:text-white hover-brillo z-10';
 }
 
 function uniformizarMenuSuperior() {
@@ -735,9 +737,9 @@ function inyectarSeccionCreadorInvitaciones() {
           </div>
 
           <div class="sm:col-span-2">
-            <label class="block text-xs font-black uppercase tracking-wider text-[#06381c] mb-1">5. Tu celular (WhatsApp) *</label>
-            <input type="tel" id="ci-telefono" maxlength="15" placeholder="Ej: 987654321" class="w-full px-3.5 py-2.5 rounded-lg border-2 border-amber-500/70 bg-amber-50/40 text-[#06381c] font-bold text-sm focus:outline-none focus:border-[#06381c]" />
-            <p class="text-[10px] text-emerald-900/75 mt-1">Te avisaremos de sorteos y actividades oficiales.</p>
+            <label class="block text-xs font-black uppercase tracking-wider text-[#06381c] mb-1">5. Tu celular (WhatsApp · Opcional)</label>
+            <input type="tel" id="ci-telefono" maxlength="15" placeholder="Opcional · Ej: 987654321" class="w-full px-3.5 py-2.5 rounded-lg border border-emerald-700/35 bg-white text-[#06381c] font-semibold text-sm focus:outline-none focus:border-[#06381c]" />
+            <p class="text-[10px] text-emerald-900/75 mt-1">Opcional: déjalo si deseas que te avisemos de sorteos y actividades oficiales.</p>
           </div>
         </div>
 
