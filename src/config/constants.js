@@ -3,7 +3,7 @@
  */
 
 export const APP_ID = 'cofradia-paucarbambilla';
-export const ADMIN_PASSWORD = 'admin123';
+export const ADMIN_PASSWORD_HASH = '193f60a643cd8e1a9fcb63ec63cb819f2aa95a52b341f94203d0c0cab059a6fa';
 export const APPEARANCE_CACHE_KEY = 'njdp_apariencia_cache_v1';
 
 // Fecha objetivo oficial: Miércoles 13 de enero de 2027 (Víspera - 7:00 p.m.)
