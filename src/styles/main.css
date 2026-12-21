@@ -721,20 +721,47 @@ body {
     display: block !important;
 }
 
-/* Limpiar "Nuestros Orígenes" (#contenido-historia) para que ningún marco interior corte ni tape el texto */
+/* "Nuestros Orígenes" (#contenido-historia): texto directo sobre el pergamino principal, igual que Inicio */
 #historia #contenido-historia,
 #contenido-historia.marco-coton,
 #contenido-historia.marco-tarjeta-custom {
     border-image: none !important;
     border-image-source: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
     background-image: none !important;
-    background-color: rgba(255, 252, 244, 0.72) !important;
-    border: 1.5px solid rgba(180, 130, 32, 0.45) !important;
-    border-left: 6px solid #064e2b !important;
-    border-radius: 12px !important;
-    box-shadow: 0 10px 28px rgba(6, 56, 28, 0.12) !important;
-    padding: 2rem 2.25rem !important;
+    border: none !important;
+    border-left: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    max-width: 48rem !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding: 1rem 0.75rem 0.5rem !important;
     position: relative !important;
+    font-family: 'Cormorant Garamond', serif !important;
+    font-size: clamp(1.125rem, 1.45vw, 1.35rem) !important;
+    line-height: 2 !important;
+    font-weight: 500 !important;
+    color: #092c18 !important;
+    text-align: justify !important;
+}
+@media (min-width: 768px) {
+    #historia #contenido-historia,
+    #contenido-historia.marco-coton,
+    #contenido-historia.marco-tarjeta-custom {
+        padding: 1.75rem 3.25rem 0.5rem !important;
+    }
+}
+#historia #contenido-historia p:first-of-type::first-letter {
+    font-family: 'Cormorant SC', 'Almendra', serif !important;
+    font-size: 4rem !important;
+    line-height: 0.82 !important;
+    float: left !important;
+    padding-right: 0.7rem !important;
+    padding-top: 0.25rem !important;
+    color: #064e2b !important;
+    font-weight: 700 !important;
 }
 #historia #contenido-historia::before,
 #historia #contenido-historia::after {
