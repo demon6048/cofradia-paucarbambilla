@@ -197,6 +197,14 @@ export async function verificarAdmin() {
   }
 }
 
+export function cerrarSesionAdmin() {
+  const btnAdmin = document.getElementById('btn-admin-nav');
+  if (btnAdmin) btnAdmin.classList.add('hidden');
+  const btnInicio = document.querySelector('nav .btn-nav');
+  cambiarSeccion('inicio', btnInicio);
+  mostrarMensaje('🔒 Sesión del Centro de Mando cerrada.');
+}
+
 export function toggleVerClave(inputId, btn) {
   const el = document.getElementById(inputId);
   if (!el) return;
@@ -275,7 +283,7 @@ function inyectarTabSeguridadAdmin() {
   const tab = document.createElement('div');
   tab.id = 'admin-seguridad';
   tab.className = 'admin-tab hidden space-y-4 text-left';
-  tab.innerHTML = \`
+  tab.innerHTML = `
     <div class="p-4 rounded-xl bg-slate-50 border-2 border-slate-700 shadow-sm">
       <h4 class="font-bold text-slate-900 text-sm uppercase mb-1">🔐 Configuración de Clave del Centro de Mando</h4>
       <p class="text-xs text-slate-600 mb-4">
@@ -312,10 +320,33 @@ function inyectarTabSeguridadAdmin() {
         </button>
       </form>
     </div>
-  \`;
+  `;
 
-  const contenedor = selector.closest('.bg-gray-200') || document.getElementById('panel');
+  const contenedor =
+    selector.parentElement?.parentElement ||
+    selector.closest('.bg-gray-200') ||
+    document.getElementById('panel');
   if (contenedor) contenedor.appendChild(tab);
+
+  // Botón de acceso directo visible debajo del selector de módulos
+  if (!document.getElementById('btn-atajo-seguridad') && selector.parentElement) {
+    const atajo = document.createElement('button');
+    atajo.id = 'btn-atajo-seguridad';
+    atajo.type = 'button';
+    atajo.className =
+      'mt-2 w-full bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs uppercase py-2 px-3 rounded-lg shadow transition cursor-pointer flex items-center justify-center gap-2';
+    atajo.innerHTML = '🔐 Cambiar Contraseña del Panel';
+    atajo.onclick = () => {
+      selector.value = 'admin-seguridad';
+      if (typeof window.cambiarTabAdmin === 'function') {
+        window.cambiarTabAdmin();
+      } else {
+        document.querySelectorAll('.admin-tab').forEach((t) => t.classList.add('hidden'));
+        tab.classList.remove('hidden');
+      }
+    };
+    selector.parentElement.appendChild(atajo);
+  }
 }
 
 export function iniciarSeguridadAdmin() {
