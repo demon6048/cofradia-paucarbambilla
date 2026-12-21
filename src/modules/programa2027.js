@@ -52,7 +52,41 @@ function construirUrlMaps(mapaValor) {
   const limpio = String(mapaValor || '').trim();
   if (!limpio) return 'https://www.google.com/maps/search/?api=1&query=Hu%C3%A1nuco%2C+Per%C3%BA';
   if (/^https?:\/\//i.test(limpio)) return limpio;
+  if (/^(?:www\.)?(?:maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.com|google\.com\/maps)/i.test(limpio)) {
+    return 'https://' + limpio;
+  }
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(limpio);
+}
+
+export async function copiarTextoRapido(texto, btn) {
+  const valor = String(texto || '').trim();
+  if (!valor) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(valor);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = valor;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    if (btn) {
+      const orig = btn.dataset.origHtml || btn.innerHTML;
+      btn.dataset.origHtml = orig;
+      btn.innerHTML = '✓ Copiado';
+      btn.classList.add('bg-emerald-700', 'text-white', 'border-emerald-700');
+      setTimeout(() => {
+        btn.innerHTML = orig;
+        btn.classList.remove('bg-emerald-700', 'text-white', 'border-emerald-700');
+      }, 1400);
+    }
+  } catch {
+    mostrarMensaje('No se pudo copiar automáticamente. Selecciónalo manualmente.');
+  }
 }
 
 function contarIntegrantesCuadrilla() {
@@ -124,14 +158,14 @@ function crearHtmlBarraInvitacion(prefijo) {
           </p>
         </div>
 
-        <form onsubmit="window.enviarSolicitudInvitacion(event, '${prefijo}')" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 w-full max-w-2xl">
+        <form onsubmit="window.enviarSolicitudInvitacion(event, '${prefijo}')" class="flex flex-col sm:flex-row items-stretch justify-center gap-2.5 w-full max-w-3xl">
           <input
             type="text"
             id="inv-nombre-${prefijo}"
             required
             minlength="3"
             placeholder="Tu nombre completo"
-            class="sm:col-span-5 w-full px-3.5 py-2.5 rounded-lg bg-white/95 text-[#042613] placeholder-emerald-900/55 text-xs sm:text-sm font-semibold border border-[#d4a238]/70 focus:outline-none focus:ring-2 focus:ring-[#fde047]"
+            class="flex-1 min-w-0 px-3.5 py-2.5 rounded-lg bg-white/95 text-[#042613] placeholder-emerald-900/55 text-xs sm:text-sm font-semibold border border-[#d4a238]/70 focus:outline-none focus:ring-2 focus:ring-[#fde047]"
           />
           <input
             type="tel"
@@ -139,14 +173,14 @@ function crearHtmlBarraInvitacion(prefijo) {
             required
             placeholder="Celular (9 dígitos)"
             maxlength="15"
-            class="sm:col-span-3 w-full px-3.5 py-2.5 rounded-lg bg-white/95 text-[#042613] placeholder-emerald-900/55 text-xs sm:text-sm font-semibold border border-[#d4a238]/70 focus:outline-none focus:ring-2 focus:ring-[#fde047]"
+            class="w-full sm:w-44 shrink-0 px-3.5 py-2.5 rounded-lg bg-white/95 text-[#042613] placeholder-emerald-900/55 text-xs sm:text-sm font-semibold border border-[#d4a238]/70 focus:outline-none focus:ring-2 focus:ring-[#fde047]"
           />
           <button
             type="submit"
             id="inv-btn-${prefijo}"
-            class="sm:col-span-4 w-full inv-btn-dorado px-4 py-2.5 rounded-lg font-black text-xs sm:text-sm uppercase tracking-wider text-[#042613] whitespace-nowrap transition-transform hover:scale-[1.02] active:scale-95 shadow-[0_0_18px_rgba(253,224,71,0.45)] cursor-pointer"
+            class="w-full sm:w-auto shrink-0 inv-btn-dorado px-4 py-2.5 rounded-lg font-black text-xs uppercase tracking-wide text-[#042613] flex items-center justify-center gap-1.5 transition-transform hover:scale-[1.02] active:scale-95 shadow-[0_0_18px_rgba(253,224,71,0.45)] cursor-pointer"
           >
-            🔔 Quiero mi Invitación
+            <span>🔔</span><span>Quiero mi Invitación</span>
           </button>
         </form>
       </div>
@@ -646,14 +680,23 @@ function renderizarListaAdminInvitados() {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border ${
           item.enviado ? 'border-green-300 bg-green-50/40' : 'border-amber-300'
         } shadow-sm text-left">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
+          <div class="min-w-0 space-y-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
               <span class="font-bold text-sm text-[#06381c] truncate">${escapeHtml(item.nombre)}</span>
+              <button type="button" onclick="window.copiarTextoRapido(decodeURIComponent('${encodeURIComponent(item.nombre || '')}'), this)" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 transition cursor-pointer" title="Copiar nombre">
+                📋 Copiar
+              </button>
               <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${
                 item.enviado ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-900'
               }">${item.enviado ? '✅ Enviado' : '⏳ Pendiente'}</span>
             </div>
-            <p class="text-xs text-gray-600 mt-0.5">📱 ${escapeHtml(item.telefono)} ${fechaStr ? ' · ' + fechaStr : ''}</p>
+            <div class="flex items-center gap-1.5 flex-wrap text-xs text-gray-600">
+              <span>📱 ${escapeHtml(item.telefono)}</span>
+              <button type="button" onclick="window.copiarTextoRapido(decodeURIComponent('${encodeURIComponent(item.telefono || '')}'), this)" class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300 transition cursor-pointer" title="Copiar celular">
+                📋 Copiar
+              </button>
+              ${fechaStr ? '<span class="text-gray-400">· ' + fechaStr + '</span>' : ''}
+            </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="window.enviarInvitacionWA('${item.id}')" class="bg-green-600 hover:bg-green-500 text-white text-xs font-bold px-2.5 py-1.5 rounded shadow cursor-pointer">
@@ -922,6 +965,31 @@ export function probarMapaEventoAdmin(idx) {
   window.open(construirUrlMaps(valor), '_blank');
 }
 
+export async function pegarMapaEventoAdmin(idx) {
+  const input = document.querySelector('#adm-prog-editor-body [data-ev-idx="' + idx + '"] .adm-ev-mapa');
+  if (!input) return;
+  try {
+    const clip = await navigator.clipboard.readText();
+    if (clip && clip.trim()) {
+      input.value = clip.trim();
+      input.focus();
+    } else {
+      mostrarMensaje('Tu portapapeles está vacío. Copia primero el enlace de Google Maps.');
+    }
+  } catch {
+    input.focus();
+    input.select();
+    mostrarMensaje('Presiona Ctrl + V en el recuadro para pegar tu enlace de Google Maps.');
+  }
+}
+
+export function limpiarMapaEventoAdmin(idx) {
+  const input = document.querySelector('#adm-prog-editor-body [data-ev-idx="' + idx + '"] .adm-ev-mapa');
+  if (!input) return;
+  input.value = '';
+  input.focus();
+}
+
 function renderizarEditorAdminPrograma() {
   const body = document.getElementById('adm-prog-editor-body');
   if (!body) return;
@@ -954,9 +1022,16 @@ function renderizarEditorAdminPrograma() {
             <input type="text" value="${escapeHtml(ev.titulo)}" placeholder="Título del evento" class="adm-ev-titulo col-span-6 p-1.5 border rounded text-xs font-bold bg-white text-black" />
           </div>
           <textarea rows="2" placeholder="Detalle del evento..." class="adm-ev-detalle w-full p-1.5 border rounded text-xs bg-white text-black">${escapeHtml(ev.detalle)}</textarea>
-          <div class="flex gap-1.5 items-center">
-            <input type="text" value="${escapeHtml(ev.mapa)}" placeholder="Dirección, coordenadas (-9.93,-76.24) o enlace Google Maps" class="adm-ev-mapa flex-1 p-1.5 border border-emerald-400 rounded text-xs bg-emerald-50/40 text-black" />
-            <button type="button" onclick="window.probarMapaEventoAdmin(${idx})" class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded shrink-0 cursor-pointer">🗺️ Probar</button>
+          <div class="pt-1 border-t border-gray-100">
+            <label class="block text-[11px] font-bold text-emerald-900 mb-1">📍 Link directo de Google Maps (o dirección / coordenadas exactas):</label>
+            <div class="flex flex-wrap sm:flex-nowrap gap-1.5 items-center">
+              <input type="text" value="${escapeHtml(ev.mapa)}" placeholder="Pega aquí https://maps.app.goo.gl/... o coordenadas (-9.93, -76.24)" class="adm-ev-mapa flex-1 min-w-[200px] p-1.5 border-2 border-emerald-500 rounded text-xs bg-emerald-50/50 text-black" />
+              <div class="flex gap-1 shrink-0">
+                <button type="button" onclick="window.pegarMapaEventoAdmin(${idx})" class="bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold px-2 py-1.5 rounded cursor-pointer" title="Pegar enlace copiado">📋 Pegar</button>
+                <button type="button" onclick="window.limpiarMapaEventoAdmin(${idx})" class="bg-gray-200 hover:bg-gray-300 text-gray-800 text-[11px] font-bold px-2 py-1.5 rounded cursor-pointer" title="Borrar campo">✖</button>
+                <button type="button" onclick="window.probarMapaEventoAdmin(${idx})" class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded cursor-pointer">🗺️ Probar</button>
+              </div>
+            </div>
           </div>
         </div>
       `
@@ -1145,6 +1220,7 @@ export function iniciarPrograma2027() {
     compartirDiaWhatsApp,
     irAInvitacionPrograma,
     enviarSolicitudInvitacion,
+    copiarTextoRapido,
     guardarConfigInvitaciones,
     enviarInvitacionWA,
     toggleInvitadoEnviado,
@@ -1155,6 +1231,8 @@ export function iniciarPrograma2027() {
     agregarEventoAdminPrograma,
     eliminarEventoAdminPrograma,
     probarMapaEventoAdmin,
+    pegarMapaEventoAdmin,
+    limpiarMapaEventoAdmin,
     guardarPrograma2027Admin,
     restaurarPrograma2027Admin,
   });
